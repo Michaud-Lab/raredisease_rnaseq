@@ -820,7 +820,7 @@ candidates_summary_reactable = function(candidates) {
     group_by(proband) %>%
     summarise(
       Notes = first_non_na(Notes),
-      Genes = n(),
+      Genes = sum(!is.na(geneID) & geneID != ''),
       Age = first_non_na(Age),
       Sexe = first_non_na(Sexe),
       `HPO terms` = first_non_na(`HPO terms`),
