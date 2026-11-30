@@ -105,6 +105,15 @@ app_ui = page_fluid(
              )
     ),
 
+    ### Proband notes (editable, saved to <datadir>/proband_notes.csv)
+    tabPanel('Notes',
+             card(
+               card_header(strong("Proband notes")),
+               "Double-click a cell in the Note column to edit it; changes are saved automatically.",
+               DTOutput("proband_notes_table")
+             )
+    ),
+
     ### Data table
     tabPanel("Expression",
              card(
@@ -699,6 +708,68 @@ server = function(input, output, session) {
       data.frame(Parameter=names(unlist(report_version)),Value=unlist(report_version)),
       rownames = FALSE,options = list(pageLength = 50, searching = F, lengthChange = F))
 
+  })
+
+  ### Proband notes: one row per proband, stored per dataset in <datadir>/proband_notes.csv
+  proband_notes = reactiveVal(NULL)
+  proband_notes_file = reactive(file.path(active_ds()$datadir, "proband_notes.csv"))
+
+  observeEvent(active_ds(), {
+    probands = sort(unique(active_ds()$candidates$proband))
+    notes = data.frame(proband = probands, Note = "", `Last edited by` = "", `Last edited` = "", check.names = FALSE, stringsAsFactors = FALSE)
+    if (file.exists(proband_notes_file())) {
+      saved = read.csv(proband_notes_file(), check.names = FALSE, stringsAsFactors = FALSE, colClasses = "character")
+      saved[is.na(saved)] = ""
+      # Undo the formula-injection guard added when saving (leading ' before = + - @ or tab)
+      if ("Note" %in% colnames(saved)) saved$Note = sub("^'(?=[-=+@\t])", "", saved$Note, perl = TRUE)
+      idx = match(notes$proband, saved$proband)
+      for (col in setdiff(colnames(notes), "proband")) {
+        if (col %in% colnames(saved)) notes[[col]][!is.na(idx)] = saved[[col]][idx[!is.na(idx)]]
+      }
+    }
+    proband_notes(notes)
+  })
+
+  output$proband_notes_table = renderDT({
+    req(proband_notes())
+    datatable(
+      proband_notes(), rownames = FALSE, selection = "none",
+      editable = list(target = "cell", disable = list(columns = c(0, 2, 3))),
+      options = list(
+        pageLength = 100, lengthChange = FALSE, autoWidth = TRUE,
+        columnDefs = list(
+          list(targets = 0, width = "100px"),   # proband
+          list(targets = 1),   # Note
+          list(targets = 2, width = "150px"),   # Last edited by
+          list(targets = 3, width = "150px")    # Last edited
+        )
+      )
+    )
+  })
+  proband_notes_proxy = dataTableProxy("proband_notes_table")
+
+  observeEvent(input$proband_notes_table_cell_edit, {
+    info = input$proband_notes_table_cell_edit
+    notes = proband_notes()
+    # Validate client-supplied input: row must be a single valid index, only the Note column (index 1) is editable
+    row = suppressWarnings(as.integer(info$row))
+    if (length(row) != 1 || is.na(row) || row < 1 || row > nrow(notes) || !identical(as.integer(info$col), 1L)) {
+      logger::log_warn(paste0("[", logged_user(), "] Rejected invalid note edit"))
+      return()
+    }
+    info$row = row
+    value = if (is.null(info$value) || length(info$value) != 1 || is.na(info$value)) "" else as.character(info$value)
+    value = substr(gsub("[\r\n]+", " ", value), 1, 500)   # single line, max 500 characters
+    notes[info$row, "Note"] = value
+    notes[info$row, "Last edited by"] = as.character(logged_user())
+    notes[info$row, "Last edited"] = format(Sys.time(), "%Y-%m-%d %H:%M")
+    proband_notes(notes)
+    # Neutralise spreadsheet formula injection (cells starting with = + - @ ) in the saved file only
+    to_save = notes
+    to_save$Note = ifelse(grepl("^[-=+@\t]", to_save$Note), paste0("'", to_save$Note), to_save$Note)
+    write.csv(to_save, proband_notes_file(), row.names = FALSE)
+    replaceData(proband_notes_proxy, notes, resetPaging = FALSE, rownames = FALSE)
+    logger::log_info(paste0("[", logged_user(), "] Note saved ~~~ ", notes$proband[info$row]))
   })
 
   ### Candidate genes table

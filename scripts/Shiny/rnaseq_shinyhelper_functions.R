@@ -833,12 +833,12 @@ candidates_summary_reactable = function(candidates) {
   reactable(
     summary_tbl,
     columns = list(
-      Notes   = colDef(name = 'Notes', align = 'left', width = 200),
-      proband = colDef(name = 'Proband',width = 150),
-      Genes   = colDef(name = 'Genes', align = 'left', width = 100),
-      Age     = colDef(name = 'Age', align = 'left', width = 100),
-      Sexe    = colDef(name = 'Sexe', align = 'left', width = 100),
-      `HPO terms` = colDef(name = 'HPO terms', align = 'left'),
+      Notes   = colDef(name = 'Notes', align = 'left'),
+      proband = colDef(name = 'Proband',width = 95),
+      Genes   = colDef(name = 'Genes', align = 'left', width = 65),
+      Age     = colDef(name = 'Age', align = 'left', width = 65),
+      Sexe    = colDef(name = 'Sexe', align = 'left', width = 65),
+      `HPO terms` = colDef(name = 'HPO terms', align = 'left',width = 800),
       # Kept searchable but visually hidden (show = FALSE would drop it from the search index too)
       search_detail = colDef(name = '', width = 0, style = list(display = 'none'), headerStyle = list(display = 'none'))
     ),
