@@ -834,11 +834,11 @@ candidates_summary_reactable = function(candidates) {
     summary_tbl,
     columns = list(
       Notes   = colDef(name = 'Notes', align = 'left'),
-      proband = colDef(name = 'Proband',width = 95),
-      Genes   = colDef(name = 'Genes', align = 'left', width = 65),
-      Age     = colDef(name = 'Age', align = 'left', width = 65),
-      Sexe    = colDef(name = 'Sexe', align = 'left', width = 65),
-      `HPO terms` = colDef(name = 'HPO terms', align = 'left',width = 800),
+      proband = colDef(name = 'Proband',width = 150),
+      Genes   = colDef(name = 'Genes', align = 'left', width = 75),
+      Age     = colDef(name = 'Age', align = 'left', width = 75),
+      Sexe    = colDef(name = 'Sexe', align = 'left', width = 75),
+      `HPO terms` = colDef(name = 'HPO terms', align = 'left',width = 900),
       # Kept searchable but visually hidden (show = FALSE would drop it from the search index too)
       search_detail = colDef(name = '', width = 0, style = list(display = 'none'), headerStyle = list(display = 'none'))
     ),
