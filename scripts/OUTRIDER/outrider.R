@@ -82,7 +82,9 @@ if (use_ref) {
   dir.create(ref_dir, showWarnings = FALSE)
   params$table_genes_file = file.path(ref_dir, paste0('table_genes_OUTRIDER_', proband, '.rds'))
 }
+gene_fitted = FALSE
 if (!file.exists(params$table_genes_file) | params$force_outrider) {
+  gene_fitted = TRUE
   genes_counts = read.table(params$fc_pergene, sep = '\t', header = TRUE, comment.char = '#', check.names = FALSE)
   rownames(genes_counts) = genes_counts[, 1]
   genes_counts = genes_counts[, -c(1:6)]
@@ -145,9 +147,11 @@ if (!file.exists(params$table_genes_file) | params$force_outrider) {
                                "rawcounts", "meanRawcounts", "normcounts", "meanCorrected")
   candidate_table = candidate_table[, colnames_candidate_genes]
 
-  if (file.exists(params$table_genes_file)) {
-    print(paste0('Sample ',proband,' already exists. ~~~  Loaded cached table_genes ~~~  Time is: ',Sys.time()))} else {
-    print(paste0('Done OUTRIDER against reference cohort for ',proband,'~~~ Time is: ', Sys.time()))
+  label = if (use_ref) proband else 'all probands'
+  if (gene_fitted) {
+    print(paste0('Done OUTRIDER per gene against reference cohort for ', label, ' (newly fitted) ~~~ Time is: ', Sys.time()))
+  } else {
+    print(paste0('OUTRIDER per gene for ', label, ': loaded cached table_genes (not refitted) ~~~ Time is: ', Sys.time()))
   }
 
   list(significant_table = significant_table, candidate_table = candidate_table, table_genes = table_genes)
@@ -168,7 +172,16 @@ if (use_ref) {
   proband = candidates$proband[i]
   params$table_exons_file = file.path(params$OUTRIDER, 'reference_cohorte',paste0('table_exons_OUTRIDER_', proband, '.rds'))
 }
-if (!file.exists(params$table_exons_file) | params$force_outrider) {
+# Also refit when this proband's cohort normcounts file is missing (exon caches made before that output existed),
+# even with force_outrider = FALSE. outrider_per_exon() always writes that file (possibly with 0 rows) so this
+# only triggers once per proband.
+nc_file = if (use_ref) file.path(dirname(params$table_exons_file),
+                                 paste0('cohort_normcounts_exons_', candidates$proband[i], '.rds')) else NULL
+nc_missing = use_ref && !file.exists(nc_file)
+if (nc_missing && file.exists(params$table_exons_file) && !params$force_outrider) {
+  print(paste0('Cohort normcounts missing for ', proband, ': refitting per-exon OUTRIDER'))
+}
+if (!file.exists(params$table_exons_file) | params$force_outrider | nc_missing) {
   fc_exons_raw_ALL = read.table(params$fc_perexon, sep = '\t', check.names = FALSE)
   fc_exons_raw_ALL = fc_exons_raw_ALL[, grepl('^bc', colnames(fc_exons_raw_ALL)) == FALSE]
 
@@ -228,6 +241,14 @@ if (!file.exists(params$table_exons_file) | params$force_outrider) {
     )
     saveRDS(nc_long, file.path(dirname(params$table_exons_file),
                                paste0('cohort_normcounts_exons_', candidates$proband[i], '.rds')))
+  } else {
+    # No candidate-gene exons passed the filter: save a 0-row table with the same columns, so the file exists
+    # (marks this proband as done) and still rbind()s with the others
+    saveRDS(data.frame(proband = character(), geneID = character(), ensemblID = character(),
+                       transcriptID = character(), exonID = integer(), PatientID = character(),
+                       expression = numeric(), stringsAsFactors = FALSE),
+            file.path(dirname(params$table_exons_file),
+                      paste0('cohort_normcounts_exons_', candidates$proband[i], '.rds')))
   }
 
   saveRDS(table_exons, params$table_exons_file)
