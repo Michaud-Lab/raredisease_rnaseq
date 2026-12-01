@@ -89,8 +89,26 @@ fraser_gw_count = function(chromosome) {
 
   settings = FraserDataSet(colData = make_sample_table(chromosome), workingDir = bams_subset,
                            name = fds_name)
-  fds = suppressMessages(countRNAData(settings, recount = FALSE, keepNonStandardChromosomes = FALSE,
-                                      minExpressionInOneSample = 50, filter = TRUE))
+  # BiocParallel can crash in .reducer_add ("mauvais arguments pour une affectation d'environnement")
+  # when a forked worker dies (usually out of memory) or returns a malformed result. Per-sample counts
+  # already done stay cached, so retry with fewer workers, then serially.
+  nw = params$ncores
+  repeat {
+    bp = if (nw > 1) MulticoreParam(nw, force.GC = TRUE) else SerialParam()
+    register(bp)
+    fds = tryCatch(
+      suppressMessages(countRNAData(settings, recount = FALSE, keepNonStandardChromosomes = FALSE,
+                                    minExpressionInOneSample = 50, filter = TRUE, BPPARAM = bp)),
+      error = function(e) {
+        print(paste0('countRNAData failed on chr ', chromosome, ' with ', nw, ' worker(s): ', conditionMessage(e)))
+        NULL
+      })
+    if (!is.null(fds)) break
+    if (nw == 1) stop('countRNAData failed on chr ', chromosome, ' even serially')
+    nw = max(1, floor(nw / 3))
+    print(paste0('Retrying chr ', chromosome, ' with ', nw, ' worker(s)'))
+  }
+  register(MulticoreParam(params$ncores))
   fds = calculatePSIValues(fds)   # psi5, psi3, theta, jaccard: per sample, independent of the cohort
   fds = annotateRangesWithTxDb(fds, txdb = txdb, orgDb = orgDb)
   saveFraserDataSet(fds)

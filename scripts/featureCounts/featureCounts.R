@@ -34,7 +34,7 @@ clinical$age[clinical$`Âge (années)` == '0 (3 mois)'] = 0.25
 clinical$age[clinical$`Âge (années)` == '0 (9 mois)'] = 0.75
 clinical$PatientID = gsub('_PAX', '', clinical$`Patient ID`)
 clinical$Notes[is.na(clinical$Notes)] = ''
-clinical$geneID = clinical$Gène; clinical$geneID[grepl('analyse agno|N/A|Sans hypo',clinical$geneID) |is.na(clinical$geneID)] = ''
+clinical$geneID = clinical$Gène; clinical$geneID[grepl('agno|N/A|Sans hypo',clinical$geneID) |is.na(clinical$geneID)] = ''
 write.table(clinical,file.path(params$datadir,'clinical.tsv'), sep = '\t',quote = TRUE)
 
 # Ensembl - GeneID correspondence file
