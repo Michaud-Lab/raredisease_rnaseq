@@ -105,7 +105,7 @@ app_ui = page_fluid(
              )
     ),
 
-    ### Proband notes (editable, saved to <datadir>/proband_notes.csv)
+    ### Proband notes (editable, saved to tmp/proband_notes_<dataset>.csv)
     tabPanel('Notes',
              card(
                card_header(strong("Proband notes")),
@@ -710,9 +710,9 @@ server = function(input, output, session) {
 
   })
 
-  ### Proband notes: one row per proband, stored per dataset in <datadir>/proband_notes.csv
+  ### Proband notes: one row per proband, stored per dataset in tmp/proband_notes_<dataset>.csv
   proband_notes = reactiveVal(NULL)
-  proband_notes_file = reactive(file.path(active_ds()$datadir, "proband_notes.csv"))
+  proband_notes_file = reactive(file.path(getwd(), "tmp", paste0("proband_notes_", basename(active_ds()$datadir), ".csv")))
 
   observeEvent(active_ds(), {
     probands = sort(unique(active_ds()$candidates$proband))
@@ -767,6 +767,7 @@ server = function(input, output, session) {
     # Neutralise spreadsheet formula injection (cells starting with = + - @ ) in the saved file only
     to_save = notes
     to_save$Note = ifelse(grepl("^[-=+@\t]", to_save$Note), paste0("'", to_save$Note), to_save$Note)
+    dir.create(dirname(proband_notes_file()), showWarnings = FALSE, recursive = TRUE)
     write.csv(to_save, proband_notes_file(), row.names = FALSE)
     replaceData(proband_notes_proxy, notes, resetPaging = FALSE, rownames = FALSE)
     logger::log_info(paste0("[", logged_user(), "] Note saved ~~~ ", notes$proband[info$row]))
