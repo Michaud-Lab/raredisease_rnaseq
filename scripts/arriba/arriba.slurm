@@ -3,9 +3,10 @@
 #SBATCH --time=03:00:00
 #SBATCH --nodes=1
 #SBATCH --cpus-per-task=16
-#SBATCH --mem=60G
+#SBATCH --mem=80G
 #SBATCH --job-name=arriba
-#SBATCH --output=arriba_%A_%a.out
+#SBATCH --output=slurm-arriba_%A_%a.out
+#SBATCH --array=1-61 
 # Fusion calling with Arriba, one array task per sample.
 # Re-aligns the raw FASTQs with STAR + chimeric detection (the rnasplice BAMs have none).
 #   arriba.sh      STAR + Arriba + high-confidence filter + samtools sort/index,
@@ -20,10 +21,10 @@ cpu=${SLURM_CPUS_PER_TASK:-16}
 module load star/2.7.11b samtools r
 
 # SLURM runs a copy of this script, so locate the helper scripts from the submit dir
-scriptsdir=${ARRIBA_SCRIPTS:-${SLURM_SUBMIT_DIR:-.}/scripts/arriba}
+scriptsdir=${ARRIBA_SCRIPTS:-${SLURM_SUBMIT_DIR:-.}}
 
 # ---- paths (adjust) ---------------------------------------------------------
-samples_csv=${SAMPLES_CSV:-/project/def-rallard/COMMUN/PAX_raredisease_rnaseq/data/input/nextflow_samples.csv}
+samples_csv=${SAMPLES_CSV:-/project/def-rallard/COMMUN/PAX_raredisease_rnaseq/data/input/nextflow/nextflow_samples.csv}
 outdir=${ARRIBA_OUT:-/project/def-rallard/COMMUN/PAX_raredisease_rnaseq/arriba}
 star_index=/home/renaut/scratch/reference/Homo_sapiens/StarIndex/2.7.11bPrimary
 fasta=/home/renaut/scratch/reference/Homo_sapiens/Homo_sapiens.GRCh38.dna.primary_assembly.fa
@@ -32,10 +33,10 @@ gtf=/home/renaut/scratch/reference/Homo_sapiens/Homo_sapiens.GRCh38.114.gtf
 # https://github.com/suhrig/arriba/releases. The database files are versioned and
 # must match GRCh38 (hg38/GRCh38 variants), so check the filenames below.
 arriba_dir=${ARRIBA_DIR:-/home/renaut/scratch/software/arriba}
-blacklist=$arriba_dir/database/blacklist_hg38_GRCh38_v2.4.0.tsv.gz
-known_fusions=$arriba_dir/database/known_fusions_hg38_GRCh38_v2.4.0.tsv.gz
-protein_domains=$arriba_dir/database/protein_domains_hg38_GRCh38_v2.4.0.gff3
-cytobands=$arriba_dir/database/cytobands_hg38_GRCh38_v2.4.0.tsv
+blacklist=$arriba_dir/database/blacklist_hg38_GRCh38_v2.5.1.tsv.gz
+known_fusions=$arriba_dir/database/known_fusions_hg38_GRCh38_v2.5.1.tsv.gz
+protein_domains=$arriba_dir/database/protein_domains_hg38_GRCh38_v2.5.1.gff3
+cytobands=$arriba_dir/database/cytobands_hg38_GRCh38_v2.5.1.tsv
 # -----------------------------------------------------------------------------
 
 # Sample line = array index + 1 (skip header). Columns: sample,fastq_1,fastq_2,...
