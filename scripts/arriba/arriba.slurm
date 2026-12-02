@@ -12,7 +12,7 @@
 #                  then calls arriba_draw.R (fusion plots via Arriba's draw_fusions.R)
 #
 # Usage (N = number of samples in the CSV, i.e. lines minus the header):
-#   sbatch --array=1-N scripts/Arriba/arriba.slurm
+#   sbatch --array=1-N scripts/arriba/arriba.slurm
 #
 # Edit the paths below, or export them before sbatch.
 
@@ -20,7 +20,7 @@ cpu=${SLURM_CPUS_PER_TASK:-16}
 module load star/2.7.11b samtools r
 
 # SLURM runs a copy of this script, so locate the helper scripts from the submit dir
-scriptsdir=${ARRIBA_SCRIPTS:-${SLURM_SUBMIT_DIR:-.}/scripts/Arriba}
+scriptsdir=${ARRIBA_SCRIPTS:-${SLURM_SUBMIT_DIR:-.}/scripts/arriba}
 
 # ---- paths (adjust) ---------------------------------------------------------
 samples_csv=${SAMPLES_CSV:-/project/def-rallard/COMMUN/PAX_raredisease_rnaseq/data/input/nextflow_samples.csv}
