@@ -1,6 +1,6 @@
 #!/bin/bash
 # Align one sample with STAR (chimeric detection), call fusions with Arriba,
-# drop low-confidence events, sort/index the BAM, then draw fusion plots (arriba_draw.R).
+# keep only high-confidence events, sort/index the BAM, then draw fusion plots (arriba_draw.R).
 # Called by arriba.slurm. Requires STAR, samtools and Rscript on PATH.
 #
 # Usage: arriba.sh cpu sample fq1 fq2 sdir star_index fasta gtf arriba_dir blacklist known_fusions protein_domains cytobands
@@ -32,7 +32,7 @@ scriptdir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 mkdir -p "$sdir"
 echo "Sample: $sample"
 
-# STAR + Arriba, the low-confidence filter and samtools only run if the sorted BAM is missing
+# STAR + Arriba, the high-confidence filter and samtools only run if the sorted BAM is missing
 if [ ! -f "$sdir/Aligned.sortedByCoord.out.bam" ]; then
 
   # STAR with Arriba's recommended chimeric settings; the BAM is streamed into Arriba.
@@ -72,10 +72,10 @@ if [ ! -f "$sdir/Aligned.sortedByCoord.out.bam" ]; then
       -t "$known_fusions" \
       -p "$protein_domains"
 
-  # Drop low-confidence events: keep the header plus rows whose confidence is not "low".
+  # Keep only high-confidence events: the header plus rows whose confidence is "high".
   # The column is found by name, so it doesn't depend on its position.
   awk -F'\t' -v OFS='\t' 'NR==1 { for (i=1;i<=NF;i++) if ($i=="confidence") c=i; print; next }
-                           $c != "low"' "$sdir/fusions_${sample}.tsv" > "$sdir/fusions_filtered_${sample}.tsv"
+                           $c == "high"' "$sdir/fusions_${sample}.tsv" > "$sdir/fusions_filtered_${sample}.tsv"
 
   # Sorted/indexed BAM (needed for the Arriba plots and IGV), then drop the unsorted one
   samtools sort -@ "$cpu" -o "$sdir/Aligned.sortedByCoord.out.bam.partial" "$sdir/Aligned.out.bam"

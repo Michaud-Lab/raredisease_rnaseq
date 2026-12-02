@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # Draw fusion plots for one sample with Arriba's draw_fusions.R.
-# Called by arriba.slurm after arriba.sh. Uses the filtered fusions (no low confidence).
+# Called by arriba.slurm after arriba.sh. Uses the filtered fusions (high confidence only).
 #
 # Usage: Rscript arriba_draw.R sdir gtf arriba_dir cytobands protein_domains sample
 

@@ -8,7 +8,7 @@
 #SBATCH --output=arriba_%A_%a.out
 # Fusion calling with Arriba, one array task per sample.
 # Re-aligns the raw FASTQs with STAR + chimeric detection (the rnasplice BAMs have none).
-#   arriba.sh      STAR + Arriba + low-confidence filter + samtools sort/index,
+#   arriba.sh      STAR + Arriba + high-confidence filter + samtools sort/index,
 #                  then calls arriba_draw.R (fusion plots via Arriba's draw_fusions.R)
 #
 # Usage (N = number of samples in the CSV, i.e. lines minus the header):
