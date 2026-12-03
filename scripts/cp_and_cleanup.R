@@ -11,6 +11,7 @@ load_install_library(c('readxl','tidyr','data.table','dplyr','zip','jsonlite'))
 params = list(workdir = file.path(getwd(),'..'))
 params$datadir = file.path(params$workdir, 'data/')
 params$resultdir = file.path(params$workdir, 'rnasplice_results')
+params$scratchdir = '/home/renaut/scratch/arriba/'
 
 dir.create(params$datadir, showWarnings = FALSE)
 dir.create(paste0(params$datadir, 'bams_subset'), showWarnings = FALSE)
@@ -79,8 +80,8 @@ system(paste0('cp -r ', params$workdir, '/consensus ', params$datadir, '/.'))
 
 # Arriba gene fusions (scripts/arriba): per-proband filtered table + one PDF per fusion
 dir.create(file.path(params$datadir, 'fusions'), showWarnings = FALSE)
-system(paste0('cp ', params$workdir, '/arriba/output_arriba_*/fusions_filtered_*.tsv ', params$datadir, '/fusions/.'))
-system(paste0('cp ', params$workdir, '/arriba/output_arriba_*/fusions_*.pdf ', params$datadir, '/fusions/.'))
+system(paste0('cp ', params$scratchdir, '/output_arriba_*/fusions_filtered_*.tsv ', params$datadir, '/fusions/.'))
+system(paste0('cp ', params$scratchdir, '/output_arriba_*/fusions_*.pdf ', params$datadir, '/fusions/.'))
 system(paste0('cp -r ', params$workdir, '/OUTRIDER/*OUTRIDER.tsv ', params$datadir, '/.'))
 system(paste0('cp -r ', params$workdir, '/OUTRIDER/table_genes_OUTRIDER.rds ', params$datadir, '/.'))
 

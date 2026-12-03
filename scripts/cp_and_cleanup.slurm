@@ -1,10 +1,10 @@
 #!/bin/bash
 
 #SBATCH --time=01:00:00
-#SBATCH --mem=32G
+#SBATCH --mem=12G
 #SBATCH --account=def-rallard
 #SBATCH --nodes=1
-#SBATCH --cpus-per-task=2
+#SBATCH --cpus-per-task=1
 #SBATCH --job-name=cp_and_cleanup
 
 # Consolidate every step's outputs into data/ and zip it for transfer.
