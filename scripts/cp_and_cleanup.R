@@ -24,7 +24,7 @@ if(file.exists(paste0(params$workdir,'/ASE/gwASE.tsv'))) system(cp_ASE)
 # -----------------------------------------------------------------------------
 # 3. Compile genome-wide FRASER results
 # -----------------------------------------------------------------------------
-chrs = list.files(file.path(params$workdir, 'FRASER/bams_chr_subset/'), full.names = TRUE)
+chrs = list.files(file.path(params$workdir, 'FRASER/bams_chr_subset_refcohorte/'), full.names = TRUE)
 
 gwFRASER_min_list = list()
 
