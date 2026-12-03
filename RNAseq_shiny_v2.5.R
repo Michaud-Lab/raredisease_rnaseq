@@ -222,6 +222,19 @@ app_ui = page_fluid(
       )
     ),
 
+    ### Gene fusions (Arriba)
+    tabPanel(
+      "gene fusion",
+      card(
+        card_header(strong('Gene fusions')),
+        'Gene fusions and other structural rearrangements called from RNAseq with Arriba (high-confidence events only).',
+        'One plot per fusion event, in the order of the table below.'),
+      card(
+        card_header(strong('Fusion events for the selected proband')),
+        DTOutput("fusion_table")),
+      uiOutput("fusion_plots")
+    ),
+
     ### gene prioritisation
     tabPanel(
       "Gene Prioritization",
@@ -549,6 +562,71 @@ server = function(input, output, session) {
     datatable(
       gwFRASER_table(res_dt=active_ds()$gwFRASER,sample = active_ds()$candidates$proband[rd$i()]),
       rownames = FALSE,options = list(pageLength = 100,columnDefs = list(list(className = 'dt-center', targets = "_all"))))
+  })
+
+  ### Gene fusions (Arriba), read from <datadir>/fusions/ (filled by scripts/cp_and_cleanup.R):
+  ###   fusions_filtered_<proband>.tsv                          the fusion table
+  ###   fusions_<proband>_<row>_<gene1>_<gene2>.pdf             one plot per table row
+  # The PDFs are served to the browser through a resource path (one per dataset, so sessions
+  # on different datasets don't overwrite each other's mapping)
+  fusion_prefix = reactive({
+    ds = active_ds()
+    prefix = paste0("fusions_", basename(ds$datadir))
+    fusion_dir = file.path(ds$datadir, "fusions")
+    if (dir.exists(fusion_dir)) addResourcePath(prefix, fusion_dir)
+    prefix
+  })
+
+  # Fusion table of the selected proband (empty data frame if there is none)
+  fusion_data = reactive({
+    req(input$proband)
+    f = file.path(active_ds()$datadir, "fusions", paste0("fusions_filtered_", input$proband, ".tsv"))
+    if (!file.exists(f)) return(NULL)
+    d = read.delim(f, check.names = FALSE, comment.char = "", quote = "", stringsAsFactors = FALSE)
+    colnames(d) = sub("^#", "", colnames(d))   # Arriba's header starts with "#gene1"
+    if (nrow(d) == 0) return(NULL)
+    cbind(plot = seq_len(nrow(d)), d)
+  })
+
+  output$fusion_table = renderDT({
+    d = fusion_data()
+    if (is.null(d))
+      return(datatable(data.frame(Message = paste0("No high-confidence fusion for ", input$proband,
+                                                   " (or Arriba has not been run on this dataset).")),
+                       rownames = FALSE, options = list(dom = 't')))
+    # Long sequence / read-name columns are left out of the table
+    keep = intersect(c('plot', 'gene1', 'gene2', 'type', 'breakpoint1', 'breakpoint2', 'site1', 'site2',
+                       'split_reads1', 'split_reads2', 'discordant_mates', 'coverage1', 'coverage2',
+                       'confidence', 'reading_frame', 'tags', 'retained_protein_domains'), colnames(d))
+    datatable(d[, keep, drop = FALSE], rownames = FALSE,
+              options = list(pageLength = 50, columnDefs = list(list(className = 'dt-center', targets = "_all"))))
+  })
+
+  # One card per fusion, each embedding its PDF
+  output$fusion_plots = renderUI({
+    d = fusion_data()
+    if (is.null(d)) return(NULL)
+    prefix = fusion_prefix()
+    pdf_dir = file.path(active_ds()$datadir, "fusions")
+    pdfs = list.files(pdf_dir, pattern = "\\.pdf$")
+    stem = paste0("fusions_", input$proband, "_")
+    pdfs = pdfs[startsWith(pdfs, stem)]
+    # file name is fusions_<proband>_<row>_<gene1>_<gene2>.pdf: pull out <row>
+    row_of_pdf = suppressWarnings(as.integer(sub("_.*", "", substring(pdfs, nchar(stem) + 1))))
+
+    lapply(seq_len(nrow(d)), function(i) {
+      pdf = pdfs[which(row_of_pdf == i)]
+      card(
+        card_header(strong(paste0(i, ". ", d$gene1[i], " :: ", d$gene2[i], " (", d$type[i], ")"))),
+        if (length(pdf) == 0) {
+          em("Plot not found for this event.")
+        } else {
+          tags$iframe(src = paste0(prefix, "/", URLencode(pdf[1])),
+                      width = "100%", height = "800px", style = "border: 0;")
+        },
+        full_screen = TRUE
+      )
+    })
   })
 
   ### IGV

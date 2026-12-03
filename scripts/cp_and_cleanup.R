@@ -76,6 +76,11 @@ system(cp_rda_fc)
 dir.create(file.path(params$datadir, 'sashimis'), showWarnings = FALSE)
 system(paste0('cp ', params$workdir, '/FRASER/results/*/*_sashimi.png ', params$datadir, '/sashimis/.'))
 system(paste0('cp -r ', params$workdir, '/consensus ', params$datadir, '/.'))
+
+# Arriba gene fusions (scripts/arriba): per-proband filtered table + one PDF per fusion
+dir.create(file.path(params$datadir, 'fusions'), showWarnings = FALSE)
+system(paste0('cp ', params$workdir, '/arriba/output_arriba_*/fusions_filtered_*.tsv ', params$datadir, '/fusions/.'))
+system(paste0('cp ', params$workdir, '/arriba/output_arriba_*/fusions_*.pdf ', params$datadir, '/fusions/.'))
 system(paste0('cp -r ', params$workdir, '/OUTRIDER/*OUTRIDER.tsv ', params$datadir, '/.'))
 system(paste0('cp -r ', params$workdir, '/OUTRIDER/table_genes_OUTRIDER.rds ', params$datadir, '/.'))
 
