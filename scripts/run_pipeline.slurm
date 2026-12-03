@@ -31,13 +31,13 @@ cpu=16
 #    (featureCounts.fc_exons and consensus.fc_exons are different paths despite
 #    the shared key name, so consensus' copy gets its own variable.)
 # -----------------------------------------------------------------------------
-read -r workdir rnasplice_bamdir gtf \
+read -r workdir rnasplice_bamdir gtf candidate_genes \
         fc_exons fc_genes gtf_out gtf_MANE ens_gene masterlog \
         fc_pergene fc_perexon \
         fraser_temp_bamdir fraser_bamdir fraser_chr_bamdir \
         fc_exons_tpm genome < <(
   jq -r '[
-    .general.workdir, .general.rnasplice_bamdir, .general.gtf,
+    .general.workdir, .general.rnasplice_bamdir, .general.gtf, .general.candidate_genes,
     .featureCounts.fc_exons, .featureCounts.fc_genes, .featureCounts.gtf_out,
       .featureCounts.gtf_MANE, .featureCounts.ens_gene, .featureCounts.masterlog,
     .OUTRIDER.fc_pergene, .OUTRIDER.fc_perexon,
@@ -54,7 +54,7 @@ cd "$SCRIPTS_DIR/featureCounts"
 module load subread/2.0.6
 module load r
 
-./featureCounts.sh $cpu $gtf $gtf_out $rnasplice_bamdir $workdir $gtf_MANE $ens_gene $masterlog $fc_exons $fc_genes
+./featureCounts.sh $cpu $gtf $gtf_out "$rnasplice_bamdir" $workdir $gtf_MANE $ens_gene $masterlog $fc_exons $fc_genes $candidate_genes
 echo "=== DONE featureCounts ~~~ $(date) ==="
 
 # -----------------------------------------------------------------------------
