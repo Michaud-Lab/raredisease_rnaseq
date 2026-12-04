@@ -52,8 +52,8 @@ reactive_data_server = function(id, proband, pvalue, geneprior_rm, active_ds) {
 
       ds = active_ds()
       candidates = ds$candidates
-      fc_exons_raw = ds$fc_exons_raw
-      fc_exons_tpm = ds$fc_exons_tpm
+      #fc_exons_raw = ds$fc_exons_raw
+      #fc_exons_tpm = ds$fc_exons_tpm
       gwOUTRIDER = ds$gwOUTRIDER
       candidates_OUTRIDER = ds$candidates_OUTRIDER
       candidates_perexons_OUTRIDER = ds$candidates_perexons_OUTRIDER
@@ -65,23 +65,23 @@ reactive_data_server = function(id, proband, pvalue, geneprior_rm, active_ds) {
       proband()
 
       # Exon raw counts
-      column = which(colnames(fc_exons_raw) == proband())
-      column_not = which(colnames(fc_exons_raw) != proband())
-      column_not = column_not[-c(1, 2, 3, 4, 5, length(column_not))]
-      fc_exons_raw_reactive = fc_exons_raw[
-        fc_exons_raw$geneID == candidates$geneID[i()],
-        c(1, 2, 3, 4, 5, column, column_not)
-      ]
-      fc_exons_raw_reactive = fc_exons_raw_reactive[
-        order(fc_exons_raw_reactive[, 4]), ]
+     # column = which(colnames(fc_exons_raw) == proband())
+     # column_not = which(colnames(fc_exons_raw) != proband())
+     # column_not = column_not[-c(1, 2, 3, 4, 5, length(column_not))]
+     # fc_exons_raw_reactive = fc_exons_raw[
+      #  fc_exons_raw$geneID == candidates$geneID[i()],
+      #  c(1, 2, 3, 4, 5, column, column_not)
+      #]
+      #fc_exons_raw_reactive = fc_exons_raw_reactive[
+      #  order(fc_exons_raw_reactive[, 4]), ]
 
       # Exon TPM counts
-      fc_exons_tpm_reactive = fc_exons_tpm[
-        fc_exons_tpm$geneID == candidates$geneID[i()],
-        c(1, 2, 3, 4, 5, column, column_not)
-      ]
-      fc_exons_tpm_reactive = fc_exons_tpm_reactive[
-        order(fc_exons_tpm_reactive[, 4]), ]
+      #fc_exons_tpm_reactive = fc_exons_tpm[
+      #  fc_exons_tpm$geneID == candidates$geneID[i()],
+      #  c(1, 2, 3, 4, 5, column, column_not)
+      #]
+      #fc_exons_tpm_reactive = fc_exons_tpm_reactive[
+      #  order(fc_exons_tpm_reactive[, 4]), ]
 
       # OUTRIDER – genome-wide table for this proband
       table_OUTRIDER = gwOUTRIDER[gwOUTRIDER$sampleID == candidates$proband[i()], ]
@@ -150,8 +150,8 @@ reactive_data_server = function(id, proband, pvalue, geneprior_rm, active_ds) {
         table_OUTRIDER_candidate            = table_OUTRIDER_candidate,
         tpm_split                           = tpm_split,
         nc_split                            = nc_split,
-        fc_exons_tpm_reactive               = fc_exons_tpm_reactive,
-        fc_exons_raw_reactive               = fc_exons_raw_reactive,
+      #  fc_exons_tpm_reactive               = fc_exons_tpm_reactive,
+      #  fc_exons_raw_reactive               = fc_exons_raw_reactive,
         table_perexons_OUTRIDER_candidate   = table_perexons_OUTRIDER_candidate,
         table_perexons_OUTRIDER_significant = table_perexons_OUTRIDER_significant,
         gwASE_table                         = gwASE_table,

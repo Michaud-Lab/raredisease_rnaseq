@@ -115,15 +115,15 @@ app_ui = page_fluid(
     ),
 
     ### Data table
-    tabPanel("Expression",
-             card(
-               card_header(strong("Reference transcript based on Matched Annotation from NCBI and EMBL-EBI (MANE)")),
-               selectInput("table_choice", "Choose an expression metric: ",
-                           choices = c("Normalised expression", "Raw counts"),
-                           selected = "Normalised expression"),
-               DTOutput("exonTPM")
-             )
-    ),
+    #tabPanel("Expression",
+    #         card(
+     #          card_header(strong("Reference transcript based on Matched Annotation from NCBI and EMBL-EBI (MANE)")),
+    #           selectInput("table_choice", "Choose an expression metric: ",
+     #                      choices = c("Normalised expression", "Raw counts"),
+    #                       selected = "Normalised expression"),
+    #           DTOutput("exonTPM")
+     #        )
+    #),
 
     ### Plot of Expression
     tabPanel("Plot",
@@ -159,6 +159,30 @@ app_ui = page_fluid(
              )
     ),
 
+    ### Plot of Structural variation
+    tabPanel(
+      "FRASER",
+      card(
+        card_header(strong('Find RAre Splicing Events in RNAseq Data')),
+        'Identification of aberrant splicing events from RNAseq. Outliers are identified intron retention / exon skipping events that significantly deviate from the population  
+        (Note that HB genes, HLA and SELPLG are likely statistical artefacts are therefore filtered out).'),
+      card(
+        card_header(strong('Genome-wide significance')),
+        plotOutput("gwFRASER", width = '1500px', height = "600px")),
+      card(
+        card_header(strong('Significant splicing events (below adj. p-value < 0.05)')),
+        DTOutput("gwFRASER_table")
+      ),
+      card(
+        card_header(strong('Splice site map')),
+        'Splice site map on top, with new exons and junctions in proband in yellow or red line.',
+        'Splice site map generated in an annotation-free fashion based on RNA-seq coverage of split reads.',
+        'As such, introns/exons may differ from actual genome annotation.',
+        'In red, proband of interest. In blue, five representative samples of the population.',
+        imageOutput("Sashimi",width = "1200px")
+      )
+    ),
+    
     ### Gene model (interactive plotly version)
     tabPanel("Gene model",
              card(
@@ -185,6 +209,19 @@ app_ui = page_fluid(
                htmlOutput('Figure_genemodel_legend'))
     ),
 
+    ### Gene fusions (Arriba)
+    tabPanel(
+      "Gene fusion",
+      card(
+        card_header(strong('Gene fusions')),
+        'Gene fusions and other structural rearrangements called from RNAseq with Arriba (high-confidence events only).',
+        'One plot per fusion event, in the order of the table below.'),
+      card(
+        card_header(strong('Fusion events for the selected proband')),
+        DTOutput("fusion_table")),
+      uiOutput("fusion_plots")
+    ),
+    
     ### Plot of Structural variation
     tabPanel("IGV",
              card(
@@ -198,46 +235,9 @@ app_ui = page_fluid(
              )
     ),
 
-    ### Plot of Structural variation
-    tabPanel(
-      "FRASER",
-      card(
-        card_header(strong('Find RAre Splicing Events in RNAseq Data')),
-        'Identification of aberrant splicing events from RNAseq. Outliers are identified intron retention / exon skipping events that significantly deviate from the population  
-        (Note that HB genes, HLA and SELPLG are likely statistical artefacts are therefore filtered out).'),
-      card(
-        card_header(strong('Genome-wide significance')),
-        plotOutput("gwFRASER", width = '1500px', height = "600px")),
-      card(
-        card_header(strong('Significant splicing events (below adj. p-value < 0.05)')),
-        DTOutput("gwFRASER_table")
-      ),
-      card(
-        card_header(strong('Splice site map')),
-        'Splice site map on top, with new exons and junctions in proband in yellow or red line.',
-        'Splice site map generated in an annotation-free fashion based on RNA-seq coverage of split reads.',
-        'As such, introns/exons may differ from actual genome annotation.',
-        'In red, proband of interest. In blue, five representative samples of the population.',
-        imageOutput("Sashimi",width = "1200px")
-      )
-    ),
-
-    ### Gene fusions (Arriba)
-    tabPanel(
-      "gene fusion",
-      card(
-        card_header(strong('Gene fusions')),
-        'Gene fusions and other structural rearrangements called from RNAseq with Arriba (high-confidence events only).',
-        'One plot per fusion event, in the order of the table below.'),
-      card(
-        card_header(strong('Fusion events for the selected proband')),
-        DTOutput("fusion_table")),
-      uiOutput("fusion_plots")
-    ),
-
     ### gene prioritisation
     tabPanel(
-      "Gene Prioritization",
+      "Gene prioritization",
       card(card_header(strong("Gene prioritization")),
            downloadButton("gp_download", "Download CSV"),
            selectInput("geneprior_rm", "Remove missing data in column:",
@@ -262,7 +262,6 @@ app_ui = page_fluid(
       card(card_header(strong("X-chromosome (table)")),
            DTOutput("gwX_table"),height = "600px")
     ),
-
 
     ### Plot of Structural variation
     tabPanel("fasta",
@@ -454,19 +453,19 @@ server = function(input, output, session) {
     )},deleteFile = FALSE)
 
   ### Data table
-  output$exonTPM = renderDT({
-    if(input$table_choice == 'Normalised expression') {
-      datatable(
-        rd$reactive_inputs()$fc_exons_tpm_reactive,
-        rownames = FALSE,
-        options = list(pageLength = 100,lengthChange = FALSE,info = FALSE))
-    } else if (input$table_choice == "Raw counts") {
-      datatable(
-        rd$reactive_inputs()$fc_exons_raw_reactive,
-        rownames = FALSE,
-        options = list(pageLength = 100,lengthChange = FALSE,info = FALSE))
-    }
-  })
+ # output$exonTPM = renderDT({
+#    if(input$table_choice == 'Normalised expression') {
+ #     datatable(
+  #      rd$reactive_inputs()$fc_exons_tpm_reactive,
+  #      rownames = FALSE,
+  #      options = list(pageLength = 100,lengthChange = FALSE,info = FALSE))
+  #  } else if (input$table_choice == "Raw counts") {
+  #    datatable(
+  #      rd$reactive_inputs()$fc_exons_raw_reactive,
+  #      rownames = FALSE,
+  #      options = list(pageLength = 100,lengthChange = FALSE,info = FALSE))
+  #  }
+  #})
 
   ### Plotly expression: TPM and OUTRIDER normcounts
   output$Expression_tpm = renderPlotly({
@@ -591,8 +590,7 @@ server = function(input, output, session) {
   output$fusion_table = renderDT({
     d = fusion_data()
     if (is.null(d))
-      return(datatable(data.frame(Message = paste0("No high-confidence fusion for ", input$proband,
-                                                   " (or Arriba has not been run on this dataset).")),
+      return(datatable(data.frame(Message = paste0("No high-confidence fusion for ", input$proband)),
                        rownames = FALSE, options = list(dom = 't')))
     # Long sequence / read-name columns are left out of the table
     keep = intersect(c('plot', 'gene1', 'gene2', 'type', 'breakpoint1', 'breakpoint2', 'site1', 'site2',

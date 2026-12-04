@@ -39,10 +39,10 @@ load_rnaseq_dataset = function(datadir) {
     e$gene_annotations
   })
 
-  ds$fc_exons_raw = read.table(file.path(datadir, 'fc_exons_raw.tsv'), sep = '\t', check.names = FALSE, header = TRUE)
-  ds$fc_exons_raw[, -c(1:5)] = round(ds$fc_exons_raw[, -c(1:5)])
-  ds$fc_exons_tpm = read.table(file.path(datadir, 'fc_exons_tpm.tsv'), sep = '\t', check.names = FALSE, header = TRUE)
-  ds$fc_genes_tpm = read.table(file.path(datadir, 'fc_genes_tpm.tsv'), sep = '\t', check.names = FALSE, header = TRUE)
+  #ds$fc_exons_raw = read.table(file.path(datadir, 'fc_exons_raw.tsv'), sep = '\t', check.names = FALSE, header = TRUE)
+  #ds$fc_exons_raw[, -c(1:5)] = round(ds$fc_exons_raw[, -c(1:5)])
+  #ds$fc_exons_tpm = read.table(file.path(datadir, 'fc_exons_tpm.tsv'), sep = '\t', check.names = FALSE, header = TRUE)
+  #ds$fc_genes_tpm = read.table(file.path(datadir, 'fc_genes_tpm.tsv'), sep = '\t', check.names = FALSE, header = TRUE)
   ds$fc_genes_raw_ALL = read.table(file.path(datadir, 'fc_genes_raw_ALL.tsv'), sep = '\t', check.names = FALSE, header = TRUE)
 
   ds$gwOUTRIDER = read.table(file.path(datadir, 'gw_genes_OUTRIDER.tsv'), sep = '\t', check.names = FALSE, header = TRUE)
