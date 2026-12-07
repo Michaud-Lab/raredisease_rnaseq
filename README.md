@@ -29,7 +29,7 @@ featureCounts.slurm        →  Per-gene and per-exon raw counts, TPM, candidate
       └──▶ consensus.slurm →  Consensus/alternate FASTA sequences per candidate gene
                     │
                     ▼
-           cp_and_cleanup.R    →  Consolidate outputs into data/  →  data.zip
+       cp_and_cleanup.slurm    →  Consolidate outputs into data/  →  data.zip
                     │
                     ▼
         RNAseq_shiny_v2.5.R   →  Interactive Shiny dashboard
@@ -179,8 +179,10 @@ sbatch $scriptsdir/consensus/consensus.slurm
 Copies every step's outputs (FRASER, OUTRIDER, ASE, consensus, featureCounts tables, sashimi plots, MultiQC report) into a single `data/` directory. This is also when `candidate_genes_ALL.csv` gets its final FRASER/OUTRIDER/ASE/HPO annotation. Finishes by zipping `data/` for transfer.
 
 ```bash
-Rscript $scriptsdir/cp_and_cleanup.R
+cd $scriptsdir && sbatch cp_and_cleanup.slurm
 ```
+
+> **Notes:** Submit from the `scripts/` directory, because `cp_and_cleanup.R` resolves the project root relative to the current directory.
 
 **Step 9a — Launch the Shiny dashboard** *(requires R ≥ 4.5, run in RStudio or locally)*
 

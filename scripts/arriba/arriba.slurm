@@ -25,7 +25,7 @@ scriptsdir=${ARRIBA_SCRIPTS:-${SLURM_SUBMIT_DIR:-.}}
 
 # ---- paths (adjust) ---------------------------------------------------------
 samples_csv=${SAMPLES_CSV:-/project/def-rallard/COMMUN/PAX_raredisease_rnaseq/data/input/nextflow/nextflow_samples.csv}
-outdir=${ARRIBA_OUT:-/project/def-rallard/COMMUN/PAX_raredisease_rnaseq/arriba}
+outdir=${ARRIBA_OUT:-/home/renaut/scratch/arriba/}
 star_index=/home/renaut/scratch/reference/Homo_sapiens/StarIndex/2.7.11bPrimary
 fasta=/home/renaut/scratch/reference/Homo_sapiens/Homo_sapiens.GRCh38.dna.primary_assembly.fa
 gtf=/home/renaut/scratch/reference/Homo_sapiens/Homo_sapiens.GRCh38.114.gtf

@@ -72,16 +72,31 @@ system(cp_data_fc)
 system(cp_rda_fc)
 
 # -----------------------------------------------------------------------------
-# 6. Copy sashimi plots, consensus sequences and OUTRIDER
+# 6. Copy sashimi plots, consensus sequences, arriba and OUTRIDER
 # -----------------------------------------------------------------------------
 dir.create(file.path(params$datadir, 'sashimis'), showWarnings = FALSE)
 system(paste0('cp ', params$workdir, '/FRASER/results/*/*_sashimi.png ', params$datadir, '/sashimis/.'))
 system(paste0('cp -r ', params$workdir, '/consensus ', params$datadir, '/.'))
 
-# Arriba gene fusions (scripts/arriba): per-proband filtered table + one PDF per fusion
-dir.create(file.path(params$datadir, 'fusions'), showWarnings = FALSE)
-system(paste0('cp ', params$scratchdir, '/output_arriba_*/fusions_filtered_*.tsv ', params$datadir, '/fusions/.'))
-system(paste0('cp ', params$scratchdir, '/output_arriba_*/fusions_*.pdf ', params$datadir, '/fusions/.'))
+# Arriba gene fusions (scripts/arriba): filtered table + one PDF per fusion
+params$arriba = file.path(params$datadir, 'arriba')
+dir.create(params$arriba, showWarnings = FALSE, recursive = TRUE)
+system(paste0('cp ', params$scratchdir, '/output_arriba_*/fusions_*.pdf ',params$arriba,'/.'))
+
+fusions_per_sample = lapply(Sys.glob(file.path(params$scratchdir, 'output_arriba_*')), function(sdir) {
+  sample = sub('^output_arriba_', '', basename(sdir))
+  f = file.path(sdir, paste0('fusions_filtered_', sample, '.tsv'))
+  if (!file.exists(f)) return(NULL)
+  d = read.delim(f, colClasses = 'character', check.names = FALSE, quote = '', comment.char = '',
+                 na.strings = character(0))
+  colnames(d) = sub('^#', '', colnames(d))   # Arriba's header starts with "#gene1"
+  if (nrow(d) == 0) return(NULL)
+  cbind(sample = sample, d)
+})
+
+fusions_filtered = dplyr::bind_rows(fusions_per_sample)
+write.table(fusions_filtered, file.path(params$arriba,'fusions_filtered.tsv'), sep = '\t', quote = FALSE, row.names = FALSE, na = '')
+
 system(paste0('cp -r ', params$workdir, '/OUTRIDER/*OUTRIDER.tsv ', params$datadir, '/.'))
 system(paste0('cp -r ', params$workdir, '/OUTRIDER/table_genes_OUTRIDER.rds ', params$datadir, '/.'))
 
@@ -92,14 +107,6 @@ system(paste0('cp -r ', params$workdir, '/OUTRIDER/table_genes_OUTRIDER.rds ', p
 candidates = read.csv(file.path(params$datadir, 'input/candidate_genes_ALL.csv'), check.names = FALSE)
 configs = read_json(file.path(params$datadir, 'input/configs.json'))
 
-#gwfiles = paste0(params$datadir, c('/gwFRASER.tsv', '/gw_genes_OUTRIDER.tsv', '/gwASE.tsv', '/clinical.tsv'))
-#candidatefiles = paste0(params$datadir, c('/gwFRASER.tsv', '/candidates_OUTRIDER.tsv', '/gwASE.tsv'))
-
-#candidates = candidate_genes_gw_annotations(
-#  candidates, gwfiles = gwfiles, candidatefiles = candidatefiles,
-#  datadir = file.path(params$workdir, 'FRASER'),
-#  hpo_all = file.path(params$workdir, 'tmp/genes_to_phenotype.txt')
-#)
 write.csv(candidates, file.path(params$datadir, 'input/candidate_genes_ALL.csv'), quote = TRUE, row.names = FALSE)
 
 for (i in 1:nrow(candidates)) {

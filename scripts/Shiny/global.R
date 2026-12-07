@@ -100,6 +100,9 @@ load_rnaseq_dataset = function(datadir) {
     logger::log_warn(paste0("gwFRASER_min.rds not found in ", datadir, " — per-gene FRASER statistics will not be available."))
   }
 
+  # Arriba
+  ds$fusions_filtered = read.delim(file.path(datadir, 'arriba', 'fusions_filtered.tsv'), check.names = FALSE, comment.char = '', quote = '', stringsAsFactors = FALSE)
+  
   ds$candidates_OUTRIDER = read.table(file.path(datadir, 'candidates_OUTRIDER.tsv'), sep = '\t', check.names = FALSE, header = TRUE)
   ds$candidates_perexons_OUTRIDER = read.table(file.path(datadir, 'candidates_perexons_OUTRIDER.tsv'), sep = '\t', check.names = FALSE, header = TRUE)
 

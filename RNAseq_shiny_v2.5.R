@@ -563,26 +563,26 @@ server = function(input, output, session) {
       rownames = FALSE,options = list(pageLength = 100,columnDefs = list(list(className = 'dt-center', targets = "_all"))))
   })
 
-  ### Gene fusions (Arriba), read from <datadir>/fusions/ (filled by scripts/cp_and_cleanup.R):
-  ###   fusions_filtered_<proband>.tsv                          the fusion table
-  ###   fusions_<proband>_<row>_<gene1>_<gene2>.pdf             one plot per table row
+  ### Gene fusions (Arriba), filled by scripts/cp_and_cleanup.R:
+  ###   <datadir>/arriba/fusions_filtered.tsv                           the fusion table of all probands (see global.R)
+  ###   <datadir>/arriba/fusions_<proband>_<row>_<gene1>_<gene2>.pdf    one plot per table row
   # The PDFs are served to the browser through a resource path (one per dataset, so sessions
   # on different datasets don't overwrite each other's mapping)
   fusion_prefix = reactive({
     ds = active_ds()
     prefix = paste0("fusions_", basename(ds$datadir))
-    fusion_dir = file.path(ds$datadir, "fusions")
+    fusion_dir = file.path(ds$datadir, "arriba")
     if (dir.exists(fusion_dir)) addResourcePath(prefix, fusion_dir)
     prefix
   })
 
-  # Fusion table of the selected proband (empty data frame if there is none)
+  # Fusion events of the selected proband (NULL if there are none): the cohort-wide table
+  # active_ds()$fusions_filtered is read once with the dataset, here only its rows for this
+  # proband are kept. "plot" numbers them in file order, the numbering used in the PDF names.
   fusion_data = reactive({
     req(input$proband)
-    f = file.path(active_ds()$datadir, "fusions", paste0("fusions_filtered_", input$proband, ".tsv"))
-    if (!file.exists(f)) return(NULL)
-    d = read.delim(f, check.names = FALSE, comment.char = "", quote = "", stringsAsFactors = FALSE)
-    colnames(d) = sub("^#", "", colnames(d))   # Arriba's header starts with "#gene1"
+    all_fusions = active_ds()$fusions_filtered
+    d = all_fusions[all_fusions$sample == input$proband, , drop = FALSE]
     if (nrow(d) == 0) return(NULL)
     cbind(plot = seq_len(nrow(d)), d)
   })
@@ -590,7 +590,7 @@ server = function(input, output, session) {
   output$fusion_table = renderDT({
     d = fusion_data()
     if (is.null(d))
-      return(datatable(data.frame(Message = paste0("No high-confidence fusion for ", input$proband)),
+      return(datatable(data.frame(Message = paste0("No high-confidence fusion events detected for ", input$proband)),
                        rownames = FALSE, options = list(dom = 't')))
     # Long sequence / read-name columns are left out of the table
     keep = intersect(c('plot', 'gene1', 'gene2', 'type', 'breakpoint1', 'breakpoint2', 'site1', 'site2',
@@ -605,7 +605,7 @@ server = function(input, output, session) {
     d = fusion_data()
     if (is.null(d)) return(NULL)
     prefix = fusion_prefix()
-    pdf_dir = file.path(active_ds()$datadir, "fusions")
+    pdf_dir = file.path(active_ds()$datadir, "arriba")
     pdfs = list.files(pdf_dir, pattern = "\\.pdf$")
     stem = paste0("fusions_", input$proband, "_")
     pdfs = pdfs[startsWith(pdfs, stem)]
@@ -664,7 +664,7 @@ server = function(input, output, session) {
   ### genome-wide ASE Imprinted table
   output$gwImprinted_table = renderDT({
     req(!is.null(active_ds()$gwASE_IMX))
-    data = omim_link_geneID(rd$reactive_inputs()$gwIMX_table[rd$reactive_inputs()$gwIMX_table$Type == 'I',1:12])
+    data = omim_link_geneID(rd$reactive_inputs()$gwIMX_table[rd$reactive_inputs()$gwIMX_table$Type == 'I', colnames(rd$reactive_inputs()$gwIMX_table) != 'Type'])
     datatable(
       data,
       rownames = FALSE, escape = -which(colnames(data) == 'geneID'),
@@ -674,7 +674,7 @@ server = function(input, output, session) {
   ### genome-wide ASE X table
   output$gwX_table = renderDT({
     req(!is.null(active_ds()$gwASE_IMX))
-    data = omim_link_geneID(rd$reactive_inputs()$gwIMX_table[rd$reactive_inputs()$gwIMX_table$Type == 'X',1:12])
+    data = omim_link_geneID(rd$reactive_inputs()$gwIMX_table[rd$reactive_inputs()$gwIMX_table$Type == 'X', colnames(rd$reactive_inputs()$gwIMX_table) != 'Type'])
     datatable(
       data,
       rownames = FALSE, escape = -which(colnames(data) == 'geneID'),
