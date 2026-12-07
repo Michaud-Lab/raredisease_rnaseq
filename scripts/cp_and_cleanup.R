@@ -5,6 +5,16 @@
 source("rnaseq_helper_functions.R")
 load_install_library(c('readxl','tidyr','data.table','dplyr','zip','jsonlite'))
 
+# Timing helper: prints time spent since the previous tick() call
+.t_start = Sys.time(); .t_last = .t_start
+tick = function(label) {
+  now = Sys.time()
+  cat(sprintf('[timing] %-45s %8.1f s (total %.1f s)\n', label,
+              as.numeric(difftime(now, .t_last, units = 'secs')),
+              as.numeric(difftime(now, .t_start, units = 'secs'))))
+  .t_last <<- now
+}
+
 # -----------------------------------------------------------------------------
 # 1. Parameters
 # -----------------------------------------------------------------------------
@@ -15,12 +25,14 @@ params$scratchdir = '/home/renaut/scratch/arriba/'
 
 dir.create(params$datadir, showWarnings = FALSE)
 dir.create(paste0(params$datadir, 'bams_subset'), showWarnings = FALSE)
+tick('1. Parameters')
 
 # -----------------------------------------------------------------------------
 # 2. Copy ASE results
 # -----------------------------------------------------------------------------
 cp_ASE = paste0('cp ', params$workdir, '/ASE/gw* ', params$datadir, '/.')
 if(file.exists(paste0(params$workdir,'/ASE/gwASE.tsv'))) system(cp_ASE)
+tick('2. Copy ASE results')
 
 # -----------------------------------------------------------------------------
 # 3. Compile genome-wide FRASER results
@@ -51,6 +63,7 @@ saveRDS(gwFRASER_min,file.path(params$datadir, 'gwFRASER_min.rds'))
 
 colnames(gwFRASER)[c(1, 20)] = c('chr', 'pos')
 write.table(gwFRASER, file.path(params$datadir, 'gwFRASER.tsv'),sep = '\t')
+tick('3. Compile genome-wide FRASER')
 
 # -----------------------------------------------------------------------------
 # 4. Copy scripts and project metadata
@@ -62,6 +75,7 @@ cp_info = paste0('cp ', paste0(params$workdir,
                                collapse = ''), params$datadir, '/.')
 system(cp_scripts)
 system(cp_info)
+tick('4. Copy scripts and metadata')
 
 # -----------------------------------------------------------------------------
 # 5. Copy featureCounts outputs
@@ -70,6 +84,7 @@ cp_data_fc = paste0('cp ', params$workdir, '/featureCounts/*tsv ', params$datadi
 cp_rda_fc = paste0('cp ', params$workdir, '/featureCounts/gene_annotations.rda ', params$datadir, '/.')
 system(cp_data_fc)
 system(cp_rda_fc)
+tick('5. Copy featureCounts')
 
 # -----------------------------------------------------------------------------
 # 6. Copy sashimi plots, consensus sequences, arriba and OUTRIDER
@@ -99,6 +114,7 @@ write.table(fusions_filtered, file.path(params$arriba,'fusions_filtered.tsv'), s
 
 system(paste0('cp -r ', params$workdir, '/OUTRIDER/*OUTRIDER.tsv ', params$datadir, '/.'))
 system(paste0('cp -r ', params$workdir, '/OUTRIDER/table_genes_OUTRIDER.rds ', params$datadir, '/.'))
+tick('6. Sashimis, consensus, arriba, OUTRIDER')
 
 # -----------------------------------------------------------------------------
 # 7. Annotate candidates with FRASER/OUTRIDER/ASE/HPO results, then copy
@@ -129,6 +145,8 @@ for (i in 1:nrow(candidates)) {
     system(paste0('cp ', in_dir, '*_res_dt_candidate_gene.csv ', out_dir, '/.'))
 }
 
+tick('7. Candidate BAM/depth/FRASER copy')
+
 # -----------------------------------------------------------------------------
 # 8. Fix and copy MultiQC HTML report (remove malformed JS line)
 # -----------------------------------------------------------------------------
@@ -142,6 +160,8 @@ for(i in 1:length(html_files)){
     writeLines(lines, file.path(params$datadir, paste0('multiqc_report_', i, '.html')))}
 }
 
+tick('8. Fix and copy MultiQC')
+
 # -----------------------------------------------------------------------------
 # 10. Zip everything for transfer
 # -----------------------------------------------------------------------------
@@ -152,4 +172,5 @@ data_name = strsplit(tail(paths,1),'_')[[1]][1]
 
 zip(zipfile = paste0('tmp/data_',data_name,'_', as.character(format(Sys.time(), format = "%Y_%m_%d_%H_%M")), '.zip'), files = 'data')
 
+tick('10. Zip')
 print(paste0('All done, Time is: ', Sys.time()))
