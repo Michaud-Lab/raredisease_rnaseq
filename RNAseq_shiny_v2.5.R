@@ -596,7 +596,9 @@ server = function(input, output, session) {
     keep = intersect(c('plot', 'gene1', 'gene2', 'type', 'breakpoint1', 'breakpoint2', 'site1', 'site2',
                        'split_reads1', 'split_reads2', 'discordant_mates', 'coverage1', 'coverage2',
                        'confidence', 'reading_frame', 'tags', 'retained_protein_domains'), colnames(d))
-    datatable(d[, keep, drop = FALSE], rownames = FALSE,
+    data = omim_link_geneID(d[, keep, drop = FALSE])
+    datatable(data, rownames = FALSE,
+              escape = -which(colnames(data) %in% c('gene1', 'gene2')),
               options = list(pageLength = 50, columnDefs = list(list(className = 'dt-center', targets = "_all"))))
   })
 

@@ -777,21 +777,29 @@ omim_phenotypes_lookup = local({
   }
 })
 
-# omim_link_geneID: replaces each value in a data.frame's geneID column with an HTML link to its OMIM search entry,
-# and adds a 'Phenotypes' column right after geneID (OMIM genemap2 Phenotypes matched on Approved Gene Symbol; NA if none).
-# For use with DT::datatable(..., escape = -which(colnames(data) == 'geneID')).
+# omim_link_geneID: replaces each value in a data.frame's gene column(s) with an HTML link to its OMIM search entry,
+# and adds a phenotype column right after each linked column (OMIM genemap2 Phenotypes matched on Approved Gene Symbol; NA if none).
+# Works on whichever of these columns are present: geneID, gene1, gene2 (e.g. Arriba fusions have gene1 and gene2).
+# The phenotype column is 'Phenotypes' for geneID, 'Phenotypes_gene1' / 'Phenotypes_gene2' for gene1 / gene2.
+# For use with DT::datatable(..., escape = -which(colnames(data) %in% c('geneID', 'gene1', 'gene2'))).
 # Arguments:
-#   data - data.frame containing a geneID column
+#   data - data.frame containing a geneID column, or gene1 and/or gene2 columns
 omim_link_geneID = function(data) {
   lookup = omim_phenotypes_lookup()
-  data$Phenotypes = if (is.null(lookup)) 'no reference data' else unname(lookup[as.character(data$geneID)])
-  data$geneID = ifelse(
-    is.na(data$geneID) | data$geneID == '',
-    data$geneID,
-    paste0("<a href='https://www.omim.org/search/?search=", data$geneID, "&type=entry' target='_blank'>", data$geneID, "</a>")
-  )
-  gene_pos = which(colnames(data) == 'geneID')
-  data[, append(setdiff(colnames(data), 'Phenotypes'), 'Phenotypes', after = gene_pos), drop = FALSE]
+  for (col in intersect(c('geneID', 'gene1', 'gene2'), colnames(data))) {
+    pheno_col = if (col == 'geneID') 'Phenotypes' else paste0('Phenotypes_', col)
+    genes = as.character(data[[col]])
+    data[[pheno_col]] = if (is.null(lookup)) 'no reference data' else unname(lookup[genes])
+    data[[col]] = ifelse(
+      is.na(genes) | genes == '',
+      genes,
+      paste0("<a href='https://www.omim.org/search/?search=", genes, "&type=entry' target='_blank'>", genes, "</a>")
+    )
+    # move the phenotype column right after its gene column
+    gene_pos = which(colnames(data) == col)
+    data = data[, append(setdiff(colnames(data), pheno_col), pheno_col, after = gene_pos), drop = FALSE]
+  }
+  data
 }
 
 # candidates_summary_reactable: builds the Summary-tab reactable, one row per proband, expandable to that proband's candidate genes.
