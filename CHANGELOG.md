@@ -13,6 +13,8 @@ All notable changes to this project are documented here.
   - probands left with no gene after filtering are skipped.
 - `scripts/featureCounts/featureCounts.R`: `gwfiles` now includes `/arriba/fusions_filtered.tsv` as its fifth path.
 
+- `candidate_genes_gw_annotations2()`: new `candidates$fusion` column (new `fusions` argument, default `arriba/fusions_filtered.tsv` next to `gwfiles[1]`): `gene1--gene2 (type)` for each Arriba fusion of the proband involving the gene (`||`-separated), `no fusion` if none, `no data` if the file is missing.
+
 **Changed**
 - `candidate_genes_gw_annotations2()`: the `Removed N low priority candidates` message now also lists, on separate lines, the `Criteria` of the removed candidates with a count for each.
 - `candidate_genes_automated2()`: `gw_top` is reset at each iteration of the file loop, and the FRASER branch also requires `g == 1`, so the fusions path cannot be mistaken for the FRASER file.

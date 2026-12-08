@@ -157,16 +157,37 @@ candidate_genes_automated2 = function(gwfiles = gwfiles,
 #   gwfiles        - character vector length 4: paths to gwFRASER_min.rds, table_genes_OUTRIDER.rds, gwASE.tsv and clinical.tsv, in that order (only the first 3 are used); .rds files are read with readRDS(), others with read.table()
 #   datadir        - character: base directory containing the bams_subset/ folder with per-candidate-gene result files (default: getwd())
 #   hpo_all        - character: path/filename of the HPO gene-to-phenotype annotation file, downloaded if missing (default: 'genes_to_phenotype.txt')
+#   fusions        - character: path to fusions_filtered.tsv (Arriba; columns sample, gene1, gene2, type); default: arriba/fusions_filtered.tsv next to gwfiles[1]
+# Adds candidates$fusion: 'gene1--gene2 (type)' for each Arriba fusion of the proband involving the gene (' || '-separated), 'no fusion' if none, 'no data' if the file is missing.
 candidate_genes_gw_annotations2 = function(candidates,
                                            gwfiles = gwfiles,
                                            datadir = getwd(),
-                                           hpo_all='genes_to_phenotype.txt') {
+                                           hpo_all='genes_to_phenotype.txt',
+                                           fusions = file.path(dirname(gwfiles[1]), 'arriba', 'fusions_filtered.tsv')) {
   
   #
   candidates$FRASER = 'no data'
   candidates$OUTRIDER = 'no data'
   candidates$ASE = 'no data'
   candidates$`HPO proband-gene matches` = 'no match'
+  candidates$fusion = 'no data'
+  
+  #fusions (Arriba): fusions of the proband in which the candidate gene is involved
+  if(file.exists(fusions)) {
+    candidates$fusion = 'no fusion'
+    fus = read.delim(fusions, colClasses = 'character', check.names = FALSE, quote = '', comment.char = '')
+    #gene1/gene2 can hold several genes, e.g. 'GENEA(1234),GENEB(567)'; everything after a '(' is dropped
+    split_genes = function(x) unique(trimws(sub('\\(.*$','',unlist(strsplit(x, ',')))))
+    for(i in seq_len(nrow(candidates)))
+    {
+      fus_p = fus[fus$sample == candidates$proband[i],]
+      if(nrow(fus_p) == 0) next
+      hit = sapply(seq_len(nrow(fus_p)), function(j) candidates$geneID[i] %in% split_genes(c(fus_p$gene1[j], fus_p$gene2[j])))
+      if(any(hit)) candidates$fusion[i] = paste(unique(paste0(fus_p$gene1[hit], '--', fus_p$gene2[hit], ' (', fus_p$type[hit], ')')), collapse = ' || ')
+    }
+  } else {
+    print(paste0('file ', fusions, ' not found, candidates$fusion set to no data'))
+  }
   
   #hpo terms
   if(!file.exists(hpo_all)) {
