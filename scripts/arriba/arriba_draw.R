@@ -2,6 +2,7 @@
 # Draw fusion plots for one sample with Arriba's draw_fusions.R, one PDF per fusion (row).
 # Called by arriba.slurm after arriba.sh. Uses the filtered fusions (high confidence only).
 # Output: <sdir>/fusions_<sample>_<row>_<gene1>_<gene2>.pdf
+# The cohort-wide fusions_filtered.tsv is built once, after the whole array, by arriba_merge.R.
 #
 # Usage: Rscript arriba_draw.R sdir gtf arriba_dir cytobands protein_domains sample
 
