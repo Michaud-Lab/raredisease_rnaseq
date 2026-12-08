@@ -12,7 +12,6 @@ All notable changes to this project are documented here.
   - `ENSG*` identifiers and the `HB*` / `HLA` / `SELPLG` genes excluded from the other automated analyses are dropped;
   - probands left with no gene after filtering are skipped.
 - `scripts/featureCounts/featureCounts.R`: `gwfiles` now includes `/arriba/fusions_filtered.tsv` as its fifth path.
-
 - `candidate_genes_gw_annotations2()`: new `candidates$fusion` column (new `fusions` argument, default `arriba/fusions_filtered.tsv` next to `gwfiles[1]`): `gene1--gene2 (type)` for each Arriba fusion of the proband involving the gene (`||`-separated), `no fusion` if none, `no data` if the file is missing.
 
 **Changed**
