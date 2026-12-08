@@ -120,6 +120,21 @@ fusions_per_sample = lapply(Sys.glob(file.path(params$scratchdir, 'output_arriba
 })
 
 fusions_filtered = dplyr::bind_rows(fusions_per_sample)
+
+# Keep the '_03_PAX' samples only, then drop every fusion involving a gene found in more than one sample
+if (nrow(fusions_filtered) > 0) {
+  fusions_filtered = fusions_filtered[grepl('_03_PAX', fusions_filtered$sample), , drop = FALSE]
+
+  # gene1/gene2 can hold several genes, e.g. 'GENEA(1234),GENEB(567)'; everything after a '(' is dropped
+  split_genes = function(x) unique(trimws(sub('\\(.*$', '', unlist(strsplit(x, ',')))))
+  genes_per_row = lapply(seq_len(nrow(fusions_filtered)), function(i) split_genes(c(fusions_filtered$gene1[i], fusions_filtered$gene2[i])))
+  genes_samples = unique(data.frame(gene = unlist(genes_per_row),
+                                    sample = rep(fusions_filtered$sample, lengths(genes_per_row))))
+  shared_genes = names(which(table(genes_samples$gene) > 1))
+  shared_row = vapply(genes_per_row, function(g) any(g %in% shared_genes), logical(1))
+  print(paste0('Fusions: removed ', sum(shared_row), ' rows with a gene found in more than one sample (', length(shared_genes), ' genes)'))
+  fusions_filtered = fusions_filtered[!shared_row, , drop = FALSE]
+}
 write.table(fusions_filtered, file.path(params$arriba,'fusions_filtered.tsv'), sep = '\t', quote = FALSE, row.names = FALSE, na = '')
 
 system(paste0('cp -r ', params$workdir, '/OUTRIDER/*OUTRIDER.tsv ', params$datadir, '/.'))

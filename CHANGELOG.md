@@ -12,6 +12,7 @@ All notable changes to this project are documented here.
   - `ENSG*` identifiers and the `HB*` / `HLA` / `SELPLG` genes excluded from the other automated analyses are dropped;
   - probands left with no gene after filtering are skipped.
 - `scripts/featureCounts/featureCounts.R`: `gwfiles` now includes `/arriba/fusions_filtered.tsv` as its fifth path.
+- `scripts/cp_and_cleanup.R`: `fusions_filtered.tsv` now keeps only the `_03_PAX` samples, then drops every fusion involving a gene (`gene1`/`gene2`, text after `(` removed) found in more than one sample.
 - `candidate_genes_gw_annotations2()`: new `candidates$fusion` column (new `fusions` argument, default `arriba/fusions_filtered.tsv` next to `gwfiles[1]`): `gene1--gene2 (type)` for each Arriba fusion of the proband involving the gene (`||`-separated), `no fusion` if none, `no data` if the file is missing.
 
 **Changed**
