@@ -4,6 +4,21 @@ All notable changes to this project are documented here.
 
 ---
 
+## 2026-12-08 — arriba-fusion-candidates
+
+**Added**
+- `scripts/rnaseq_helper_functions.R`: `candidate_genes_automated2()` takes `arriba/fusions_filtered.tsv` as a fifth `gwfiles` element (`gw_l[[5]]`, optional: skipped with a message if the file does not exist). Every unique gene involved in a fusion of a proband (`gene1` and `gene2`) is added as an automated candidate, with `Criteria = 'Automated analysis (Arriba fusion: gene1--gene2)'` (all fusions of the proband involving the gene, separated by ` | `):
+  - gene fields such as `GENEA(1234),GENEB(567)` are split on commas and everything after a `(` is dropped;
+  - `ENSG*` identifiers and the `HB*` / `HLA` / `SELPLG` genes excluded from the other automated analyses are dropped;
+  - probands left with no gene after filtering are skipped.
+- `scripts/featureCounts/featureCounts.R`: `gwfiles` now includes `/arriba/fusions_filtered.tsv` as its fifth path.
+
+**Changed**
+- `candidate_genes_gw_annotations2()`: the `Removed N low priority candidates` message now also lists, on separate lines, the `Criteria` of the removed candidates with a count for each.
+- `candidate_genes_automated2()`: `gw_top` is reset at each iteration of the file loop, and the FRASER branch also requires `g == 1`, so the fusions path cannot be mistaken for the FRASER file.
+
+---
+
 ## 2026-11-25 — fraser-gw-count-pipeline-split
 
 **Changed**
