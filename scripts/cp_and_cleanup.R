@@ -39,25 +39,29 @@ tick('2. Copy ASE results')
 # -----------------------------------------------------------------------------
 chrs = list.files(file.path(params$workdir, 'FRASER/bams_chr_subset_refcohorte/'), full.names = TRUE)
 
+# Read a FRASER csv with fread, dropping the first (row-name) column
+read_csv_fast = function(f) data.table::fread(f, header = TRUE, drop = 1, data.table = FALSE)
+
+gwFRASER_list = list()
 gwFRASER_min_list = list()
 
 for (c in 1:length(chrs)) {
   if (file.exists(file.path(chrs[c], 'res_dt.csv'))) {
-    gwFRASER_temp = read.csv(file.path(chrs[c], 'res_dt.csv'), header = TRUE, row.names = 1)
+    gwFRASER_temp = read_csv_fast(file.path(chrs[c], 'res_dt.csv'))
     gwFRASER_temp = gwFRASER_temp[gwFRASER_temp$pValue < 0.001, ]
     gwFRASER_temp$sampleID = gsub(paste0("_", gwFRASER_temp$seqnames[1], "$"), "", gwFRASER_temp$sampleID)
-    if (c == 1) gwFRASER = gwFRASER_temp
-    if (c != 1) gwFRASER = rbind(gwFRASER, gwFRASER_temp)
+    gwFRASER_list[[c]] = gwFRASER_temp
   }
 
   if (file.exists(file.path(chrs[c], 'res_dt_min.csv'))) {
-    gwFRASER_tempMIN = read.csv(file.path(chrs[c], 'res_dt_min.csv'), header = TRUE, row.names = 1)
+    gwFRASER_tempMIN = read_csv_fast(file.path(chrs[c], 'res_dt_min.csv'))
     gwFRASER_tempMIN$seqnames = as.character(gwFRASER_tempMIN$seqnames)
     gwFRASER_min_list[[c]] = gwFRASER_tempMIN
   }
 }
 
-gwFRASER_min = dplyr::bind_rows(gwFRASER_min_list)
+gwFRASER = as.data.frame(data.table::rbindlist(gwFRASER_list, fill = TRUE))   # bind once (NULL entries are skipped)
+gwFRASER_min = as.data.frame(data.table::rbindlist(gwFRASER_min_list, fill = TRUE))
 
 saveRDS(gwFRASER_min,file.path(params$datadir, 'gwFRASER_min.rds'))
 
@@ -68,14 +72,20 @@ tick('3. Compile genome-wide FRASER')
 # -----------------------------------------------------------------------------
 # 4. Copy scripts and project metadata
 # -----------------------------------------------------------------------------
-cp_scripts = paste0("rsync -av --exclude='deprecat*' --exclude='.*' --exclude='slurm*' ",
+#cp_scripts = paste0("rsync -av --exclude='deprecat*' --exclude='.*' --exclude='slurm*' ",
                     params$workdir, "/scripts ", params$datadir, "/.")
+
+cp_scripts = 'cp ', paste0(params$workdir,'/scripts/'c('*/*R ', '*/*sh ', '/*slurm '),
+                               collapse = ''), params$datadir, '/.')
+
+
 cp_info = paste0('cp ', paste0(params$workdir,
                                c('/VERSION.json ', '/CHANGELOG.md ', '/README.md ', '/RNAseq_shiny_v* '),
                                collapse = ''), params$datadir, '/.')
 system(cp_scripts)
+tick('4a. rsync scripts')
 system(cp_info)
-tick('4. Copy scripts and metadata')
+tick('4b. cp VERSION/CHANGELOG/README/shiny')
 
 # -----------------------------------------------------------------------------
 # 5. Copy featureCounts outputs
