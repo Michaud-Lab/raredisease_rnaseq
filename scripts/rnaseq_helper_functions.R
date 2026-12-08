@@ -1,7 +1,7 @@
 # candidate_genes_automated: automatically proposes new candidate genes from genome-wide FRASER, OUTRIDER, or ASE outlier results.
 # Arguments:
-#   gwfiles - character vector length 4: paths to gwFRASER.tsv, gw_genes_OUTRIDER.tsv, gwASE.tsv and clinical.tsv, in that order;
-#             which analysis each one is gets inferred from the filename
+#   gwfiles - character vector length 5: paths to gwFRASER.tsv, gw_genes_OUTRIDER.tsv, gwASE.tsv, clinical.tsv and fusions_filtered.tsv (Arriba), in that order;
+#             which analysis each one is gets inferred from the filename. The fusions file is optional: skipped if missing
 #   tmpdir - character: directory used to cache/build the gene annotation object
 #   gtf    - character: path to the Ensembl GTF file used as the annotation source (default: params$gtf)
 candidate_genes_automated2 = function(gwfiles = gwfiles,
@@ -18,11 +18,19 @@ candidate_genes_automated2 = function(gwfiles = gwfiles,
   
   #Load files
   gw_l = list()
-  for(g in 1:4){
-    gw_l[[g]] = read.table(gwfiles[g], row.names = 1, check.names = FALSE)
+  for(g in 1:5){
+    gw_top = data.frame(geneID = character(), sampleID = character(), Criteria = character())
+    
+    #fusions_filtered.tsv has a 'sample' column (not row names) and may not exist yet
+    if(g == 5) {
+      if(!file.exists(gwfiles[g])) {print(paste0('file ', gwfiles[g], ' not found, skipping fusions')); next}
+      gw_l[[g]] = read.delim(gwfiles[g], colClasses = 'character', check.names = FALSE, quote = '', comment.char = '')
+    } else {
+      gw_l[[g]] = read.table(gwfiles[g], row.names = 1, check.names = FALSE)
+    }
   
     #get the candidate genes
-    if(grepl('FRASER',gwfiles[g])) {
+    if(grepl('FRASER',gwfiles[g]) && g == 1) {
       gw_top = gw_l[[g]] %>%
         filter(!grepl("^HBA|^HBB|^HLA|^HBG|^HBD|^HBB|^HBQ|^HBE|^HBZ|^HBM|^SELPLG", hgncSymbol), !is.na(hgncSymbol)) %>%
         group_by(sampleID) %>%
@@ -61,6 +69,17 @@ candidate_genes_automated2 = function(gwfiles = gwfiles,
       gw_top$geneID = sapply(strsplit(gw_top$geneID,';'),'[[',1)
       gw_top$Criteria = 'Automated analysis (gw ASE, at least 2 signif. markers)'
       gw_top = gw_top[,c('geneID','sampleID','Criteria')]
+    }
+  
+    #get the candidate genes: every gene involved in an Arriba fusion, per proband
+    if(g == 5 && nrow(gw_l[[g]]) > 0) {
+      #gene1/gene2 can hold several genes, e.g. 'GENEA(1234),GENEB(567)' for intergenic breakpoints; everything after a '(' is dropped
+      split_genes = function(x) unique(trimws(sub('\\(.*$','',unlist(strsplit(x, ',')))))
+      gw_top = bind_rows(lapply(split(gw_l[[g]], gw_l[[g]]$sample), function(d) {
+        genes = split_genes(c(d$gene1, d$gene2))
+        genes = genes[genes != '' & !grepl("^HBA|^HBB|^HLA|^HBG|^HBD|^HBQ|^HBE|^HBZ|^HBM|^SELPLG|^ENSG", genes)]
+        data.frame(geneID = genes, sampleID = d$sample[1], Criteria = 'Automated analysis (Arriba fusion)')
+      }))
     }
   
   

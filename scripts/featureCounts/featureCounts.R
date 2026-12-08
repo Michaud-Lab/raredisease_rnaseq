@@ -44,7 +44,7 @@ ensembl_geneid = read.table(params$ens_gene,header = TRUE)
 # 2b. Generate,  merge and annotate the candidate
 # -----------------------------------------------------------------------------
 
-gwfiles = c(paste0(params$datadir,c('/gwFRASER.tsv','/gw_genes_OUTRIDER.tsv','/gwASE.tsv','/clinical.tsv')))
+gwfiles = c(paste0(params$datadir,c('/gwFRASER.tsv','/gw_genes_OUTRIDER.tsv','/gwASE.tsv','/clinical.tsv','/arriba/fusions_filtered.tsv')))
 gwfiles_annotation = c(paste0(params$datadir,c('/gwFRASER_min.rds','/table_genes_OUTRIDER.rds','/gwASE.tsv','/clinical.tsv')))
 
 #get the ones you already have
