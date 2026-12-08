@@ -78,6 +78,7 @@ candidate_genes_automated2 = function(gwfiles = gwfiles,
       gw_top = bind_rows(lapply(split(gw_l[[g]], gw_l[[g]]$sample), function(d) {
         genes = split_genes(c(d$gene1, d$gene2))
         genes = genes[genes != '' & !grepl("^HBA|^HBB|^HLA|^HBG|^HBD|^HBQ|^HBE|^HBZ|^HBM|^SELPLG|^ENSG", genes)]
+        if(length(genes) == 0) return(NULL)  #all genes of this proband were filtered out
         data.frame(geneID = genes, sampleID = d$sample[1], Criteria = 'Automated analysis (Arriba fusion)')
       }))
     }
@@ -193,9 +194,11 @@ candidate_genes_gw_annotations2 = function(candidates,
   }
   
   #remove the candidates with no HPO match in the automated analysis:
-  temp_nrow = nrow(candidates)
-  candidates = candidates[!(candidates$`HPO proband-gene matches` == 'no match' & grepl('Automated',candidates$Criteria)),]
-  print(paste0('Removed ', temp_nrow - nrow(candidates), ' low priority candidates'))
+  low_priority = candidates$`HPO proband-gene matches` == 'no match' & grepl('Automated',candidates$Criteria)
+  removed_criteria = table(candidates$Criteria[low_priority])
+  candidates = candidates[!low_priority,]
+  print(paste0('Removed ', sum(low_priority), ' low priority candidates',
+               if(sum(low_priority) > 0) paste0(' (', paste0(names(removed_criteria), ': ', removed_criteria, collapse = '; '), ')')))
   
   #Load files
   gw_l = list()
