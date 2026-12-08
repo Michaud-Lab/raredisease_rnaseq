@@ -11,7 +11,7 @@ All notable changes to this project are documented here.
   - gene fields such as `GENEA(1234),GENEB(567)` are split on commas and everything after a `(` is dropped;
   - `ENSG*` identifiers and the `HB*` / `HLA` / `SELPLG` genes excluded from the other automated analyses are dropped;
   - probands left with no gene after filtering are skipped.
-- `scripts/featureCounts/featureCounts.R`: `gwfiles` now includes `/arriba/fusions_filtered.tsv` as its fifth path.
+- `scripts/featureCounts/featureCounts.R`: `gwfiles` now includes `/home/renaut/scratch/arriba/fusions_filtered.tsv` (the arriba output directory, as in `cp_and_cleanup.R`) as its fifth path, and the same file is passed to `candidate_genes_gw_annotations2()` (`fusions` argument).
 - `scripts/arriba/arriba_merge.R` (new) + `arriba_merge.slurm`: build the cohort-wide `fusions_filtered.tsv` once, after the whole arriba array (array task 1 of `arriba.slurm` submits it with `--dependency=afterany`). It keeps only the `_03_PAX` samples, then drops every fusion involving a gene (`gene1`/`gene2`, text after `(` removed) found in more than one sample. `scripts/cp_and_cleanup.R` now only copies the resulting file into `data/arriba/`.
 - `candidate_genes_gw_annotations2()`: new `candidates$fusion` column (new `fusions` argument, default `arriba/fusions_filtered.tsv` next to `gwfiles[1]`): `gene1--gene2 (type)` for each Arriba fusion of the proband involving the gene (`||`-separated), `no fusion` if none, `no data` if the file is missing.
 

@@ -14,6 +14,7 @@ params$masterlog = args[3]
 params$fc_exons = args[4]
 params$fc_genes = args[5]
 params$gtf = args[6]
+params$scratchdir = '/home/renaut/scratch/arriba/'
 # -----------------------------------------------------------------------------
 # 2. Load reference data
 # -----------------------------------------------------------------------------
@@ -44,7 +45,8 @@ ensembl_geneid = read.table(params$ens_gene,header = TRUE)
 # 2b. Generate,  merge and annotate the candidate
 # -----------------------------------------------------------------------------
 
-gwfiles = c(paste0(params$datadir,c('/gwFRASER.tsv','/gw_genes_OUTRIDER.tsv','/gwASE.tsv','/clinical.tsv','/arriba/fusions_filtered.tsv')))
+gwfiles = c(paste0(params$datadir,c('/gwFRASER.tsv','/gw_genes_OUTRIDER.tsv','/gwASE.tsv','/clinical.tsv')),
+            file.path(params$scratchdir,'fusions_filtered.tsv'))
 gwfiles_annotation = c(paste0(params$datadir,c('/gwFRASER_min.rds','/table_genes_OUTRIDER.rds','/gwASE.tsv','/clinical.tsv')))
 
 #get the ones you already have
@@ -74,7 +76,8 @@ candidates$Criteria[!is.na(candidates$Hypothèse)] = 'Targeted analysis'
 candidates = candidate_genes_gw_annotations2(candidates = candidates,
                                                  gwfiles = gwfiles_annotation,
                                                  datadir = file.path(params$workdir, 'FRASER'),
-                                                 hpo_all = file.path(params$workdir, 'tmp/genes_to_phenotype.txt'))
+                                                 hpo_all = file.path(params$workdir, 'tmp/genes_to_phenotype.txt'),
+                                                 fusions = file.path(params$scratchdir,'fusions_filtered.tsv'))
 
 
 write.csv(candidates,file.path(params$datadir, 'input/candidate_genes_ALL.csv'),quote = T, row.names = F)
