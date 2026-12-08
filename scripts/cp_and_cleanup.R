@@ -58,6 +58,7 @@ for (c in 1:length(chrs)) {
     gwFRASER_tempMIN$seqnames = as.character(gwFRASER_tempMIN$seqnames)
     gwFRASER_min_list[[c]] = gwFRASER_tempMIN
   }
+
 }
 
 gwFRASER = as.data.frame(data.table::rbindlist(gwFRASER_list, fill = TRUE))   # bind once (NULL entries are skipped)
@@ -72,20 +73,19 @@ tick('3. Compile genome-wide FRASER')
 # -----------------------------------------------------------------------------
 # 4. Copy scripts and project metadata
 # -----------------------------------------------------------------------------
-#cp_scripts = paste0("rsync -av --exclude='deprecat*' --exclude='.*' --exclude='slurm*' ",
+rm_temp = paste0('rm ', params$workdir, "/scripts/FRASER/.Rsubread*")
+
+cp_scripts = paste0("rsync -av --exclude='deprecat*' --exclude='.*' --exclude='slurm*' ",
                     params$workdir, "/scripts ", params$datadir, "/.")
-
-cp_scripts = 'cp ', paste0(params$workdir,'/scripts/'c('*/*R ', '*/*sh ', '/*slurm '),
-                               collapse = ''), params$datadir, '/.')
-
 
 cp_info = paste0('cp ', paste0(params$workdir,
                                c('/VERSION.json ', '/CHANGELOG.md ', '/README.md ', '/RNAseq_shiny_v* '),
                                collapse = ''), params$datadir, '/.')
+
+system(rm_temp)
 system(cp_scripts)
-tick('4a. rsync scripts')
 system(cp_info)
-tick('4b. cp VERSION/CHANGELOG/README/shiny')
+tick('4b. rsync & cp')
 
 # -----------------------------------------------------------------------------
 # 5. Copy featureCounts outputs
