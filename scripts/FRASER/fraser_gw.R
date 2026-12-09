@@ -1,11 +1,10 @@
 # =============================================================================
 # fraser_gw.R - Genome-wide splicing analysis with FRASER (per chromosome)
 #
-# Usage: Rscript fraser_gw.R <fraser_chr_bamdir> <ncores> <rnasplice_bamdir> [reference_cohorte]
+# Usage: Rscript fraser_gw.R <fraser_chr_bamdir> <ncores> <rnasplice_bamdir>
 #   - fraser_gw_subset_bams(): runs fraser_gw.sh to subset the .bam to the chromosome (new .bam only)
 #   - fraser_gw_count():    runs countRNAData() on all of them (again if new .bam)
 #   - fraser_gw_pipeline(): runs FRASER once per chromosome on ALL the samples, re-using the counts above
-#   [reference_cohorte]  no longer used (all the samples are fitted together); kept so the call signature does not change
 # =============================================================================
 source("../rnaseq_helper_functions.R")
 
@@ -16,7 +15,6 @@ args = commandArgs(trailingOnly = TRUE)
 params = list(fraser_chr_bamdir = args[1])
 params$ncores = as.numeric(args[2])
 params$rnasplice_bamdir = args[3]
-params$reference_cohorte = if (!is.na(args[4])) args[4] else '../../data/input/reference_cohorte.txt'
 # chromosomes to run (each is subsetted, counted and analysed in turn)
 params$chromosomes = c(1:22, 'X', 'Y', 'MT')
 options(scipen = 999)

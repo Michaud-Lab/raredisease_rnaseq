@@ -37,7 +37,7 @@ tick('2. Copy ASE results')
 # -----------------------------------------------------------------------------
 # 3. Compile genome-wide FRASER results
 # -----------------------------------------------------------------------------
-chrs = list.files(file.path(params$workdir, 'FRASER/bams_chr_subset_refcohorte/'), full.names = TRUE)
+chrs = list.files(file.path(params$workdir, 'FRASER/bams_chr_subset/'), full.names = TRUE)
 
 # Read a FRASER csv with fread, dropping the first (row-name) column
 read_csv_fast = function(f) data.table::fread(f, header = TRUE, drop = 1, data.table = FALSE)

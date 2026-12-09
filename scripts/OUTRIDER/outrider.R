@@ -178,7 +178,20 @@ if (use_ref) {
 nc_file = if (use_ref) file.path(dirname(params$table_exons_file),
                                  paste0('cohort_normcounts_exons_', candidates$proband[i], '.rds')) else NULL
 nc_missing = use_ref && !file.exists(nc_file)
-if (nc_missing && file.exists(params$table_exons_file) && !params$force_outrider) {
+# Also refit when the cohort normcounts file exists but was built for a different candidate gene list: any current
+# candidate gene of this proband not covered by the file (recorded in its 'candidate_ensembl' attribute; for files
+# written before that attribute existed, the ensemblIDs present in the table) means the file is stale.
+nc_stale = FALSE
+if (use_ref && !nc_missing) {
+  nc_old = readRDS(nc_file)
+  covered = attr(nc_old, 'candidate_ensembl')
+  if (is.null(covered)) covered = unique(nc_old$ensemblID)
+  current = unique(candidates$ensembl[candidates$proband == proband])
+  nc_stale = !all(current %in% covered)
+  if (nc_stale) print(paste0('Candidate genes changed for ', proband, ': refitting per-exon OUTRIDER to rebuild cohort normcounts'))
+  nc_missing = nc_stale
+}
+if (nc_missing && !nc_stale && file.exists(params$table_exons_file) && !params$force_outrider) {
   print(paste0('Cohort normcounts missing for ', proband, ': refitting per-exon OUTRIDER'))
 }
 if (!file.exists(params$table_exons_file) | params$force_outrider | nc_missing) {
@@ -239,14 +252,17 @@ if (!file.exists(params$table_exons_file) | params$force_outrider | nc_missing) 
       expression   = round(as.vector(nc), 2),
       stringsAsFactors = FALSE
     )
+    attr(nc_long, 'candidate_ensembl') = cand_ensembl
     saveRDS(nc_long, file.path(dirname(params$table_exons_file),
                                paste0('cohort_normcounts_exons_', candidates$proband[i], '.rds')))
   } else {
     # No candidate-gene exons passed the filter: save a 0-row table with the same columns, so the file exists
     # (marks this proband as done) and still rbind()s with the others
-    saveRDS(data.frame(proband = character(), geneID = character(), ensemblID = character(),
-                       transcriptID = character(), exonID = integer(), PatientID = character(),
-                       expression = numeric(), stringsAsFactors = FALSE),
+    nc_empty = data.frame(proband = character(), geneID = character(), ensemblID = character(),
+                          transcriptID = character(), exonID = integer(), PatientID = character(),
+                          expression = numeric(), stringsAsFactors = FALSE)
+    attr(nc_empty, 'candidate_ensembl') = cand_ensembl
+    saveRDS(nc_empty,
             file.path(dirname(params$table_exons_file),
                       paste0('cohort_normcounts_exons_', candidates$proband[i], '.rds')))
   }
