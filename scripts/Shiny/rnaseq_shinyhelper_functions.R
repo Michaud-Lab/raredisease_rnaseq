@@ -808,13 +808,15 @@ omim_link_geneID = function(data) {
 candidates_summary_reactable = function(candidates) {
   candidates$Mutation[is.na(candidates$Mutation)] = '~'
   candidates$Hypothèse[is.na(candidates$Hypothèse)] = '~'
+  # Arriba fusion column (added by the candidates pipeline); absent in older datasets
+  if (!'fusion' %in% colnames(candidates)) candidates$fusion = 'no data'
  
-  detail_cols = c('geneID', 'Chr', 'position', 'Criteria', 'Mutation','Hypothèse','HPO proband-gene matches','FRASER','OUTRIDER','ASE')
+  detail_cols = c('geneID', 'Chr', 'position', 'Criteria', 'Mutation','Hypothèse','HPO proband-gene matches','FRASER','OUTRIDER','ASE','fusion')
 
   full = candidates %>%
-    select(Notes, proband, geneID, Criteria, Age = `Âge (années)`, Sexe, Hypothèse, `HPO terms`, Mutation,`HPO proband-gene matches`,Chr = chromosome, start, stop,FRASER,OUTRIDER,ASE) %>%
+    select(Notes, proband, geneID, Criteria, Age = `Âge (années)`, Sexe, Hypothèse, `HPO terms`, Mutation,`HPO proband-gene matches`,Chr = chromosome, start, stop,FRASER,OUTRIDER,ASE,fusion) %>%
     arrange(proband, geneID) %>%
-    mutate(across(c(Notes, Age, Sexe, Hypothèse, `HPO terms`, Mutation, Criteria, `HPO proband-gene matches`, FRASER, OUTRIDER, ASE), ~ ifelse(is.na(.x), '', as.character(.x)))) %>%
+    mutate(across(c(Notes, Age, Sexe, Hypothèse, `HPO terms`, Mutation, Criteria, `HPO proband-gene matches`, FRASER, OUTRIDER, ASE, fusion), ~ ifelse(is.na(.x), '', as.character(.x)))) %>%
     mutate(position = paste0(round((start + stop) / 2000000,2),' Mb'))
 
   first_non_na = function(x) {
@@ -832,7 +834,7 @@ candidates_summary_reactable = function(candidates) {
       Age = first_non_na(Age),
       Sexe = first_non_na(Sexe),
       `HPO terms` = first_non_na(`HPO terms`),
-      search_detail = paste(geneID, Criteria, Hypothèse, Mutation, `HPO proband-gene matches`, FRASER, OUTRIDER, ASE, collapse = ' | '),
+      search_detail = paste(geneID, Criteria, Hypothèse, Mutation, `HPO proband-gene matches`, FRASER, OUTRIDER, ASE, fusion, collapse = ' | '),
       .groups = 'drop'
     ) %>%
     relocate(Notes) %>%
@@ -873,7 +875,10 @@ candidates_summary_reactable = function(candidates) {
                     Mutation   = colDef(width = 150, style = highlight_if_present),
                     FRASER = colDef(width = 150, style = highlight_if_present),
                     OUTRIDER = colDef(width = 150, style = highlight_if_present),
-                    ASE = colDef(width = 150, style = highlight_if_present)
+                    ASE = colDef(width = 150, style = highlight_if_present),
+                    fusion = colDef(name = 'Fusion', width = 250, style = function(value) {
+                      if (!value %in% c('', 'no fusion', 'no data')) list(background = "#fa4d4d")
+                    })
                   ))
       )
     },
