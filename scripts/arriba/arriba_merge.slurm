@@ -15,6 +15,7 @@
 module load r
 
 scriptsdir=${ARRIBA_SCRIPTS:-${SLURM_SUBMIT_DIR:-.}}   # folder holding arriba_merge.R (same as arriba.slurm)
-outdir=${ARRIBA_OUT:-/home/renaut/scratch/arriba/}
+# read configs.json (ARRIBA_OUT still overrides)
+read outdir < <(jq -r '.arriba.arriba_outdir' "$scriptsdir/../../data/input/configs.json")
 
 Rscript "$scriptsdir/arriba_merge.R" "$outdir"

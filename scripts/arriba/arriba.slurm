@@ -17,7 +17,7 @@
 # Array task 1 also submits arriba_merge.slurm, which waits for the whole array (afterany, so even if some
 # tasks fail) and then builds the cohort-wide fusions_filtered.tsv.
 #
-# Edit the paths below, or export them before sbatch.
+# Edit the paths in data/input/configs.json.
 
 cpu=${SLURM_CPUS_PER_TASK:-16}
 module load star/2.7.11b samtools r
@@ -26,19 +26,21 @@ module load star/2.7.11b samtools r
 scriptsdir=${ARRIBA_SCRIPTS:-${SLURM_SUBMIT_DIR:-.}}
 
 # ---- paths (adjust) ---------------------------------------------------------
-samples_csv=${SAMPLES_CSV:-/project/def-rallard/COMMUN/PAX_raredisease_rnaseq/data/input/nextflow/nextflow_samples.csv}
-outdir=${ARRIBA_OUT:-/home/renaut/scratch/arriba/}
-star_index=/home/renaut/scratch/reference/Homo_sapiens/StarIndex/2.7.11bPrimary
-fasta=/home/renaut/scratch/reference/Homo_sapiens/Homo_sapiens.GRCh38.dna.primary_assembly.fa
-gtf=/home/renaut/scratch/reference/Homo_sapiens/Homo_sapiens.GRCh38.114.gtf
+# read paths from configs.json (no env-var overrides)
+configs=$scriptsdir/../../data/input/configs.json
+read gtf < <(jq -r '.general.gtf' "$configs")
+read samples_csv outdir star_index fasta arriba < <(
+  jq -r '.arriba | [.samples_csv, .arriba_outdir, .star_index, .fasta, .arriba] | @tsv' "$configs"
+)
+
 # Arriba install dir (contains the `arriba` binary, draw_fusions.R and database/), e.g. from
 # https://github.com/suhrig/arriba/releases. The database files are versioned and
 # must match GRCh38 (hg38/GRCh38 variants), so check the filenames below.
-arriba_dir=${ARRIBA_DIR:-/home/renaut/scratch/software/arriba}
-blacklist=$arriba_dir/database/blacklist_hg38_GRCh38_v2.5.1.tsv.gz
-known_fusions=$arriba_dir/database/known_fusions_hg38_GRCh38_v2.5.1.tsv.gz
-protein_domains=$arriba_dir/database/protein_domains_hg38_GRCh38_v2.5.1.gff3
-cytobands=$arriba_dir/database/cytobands_hg38_GRCh38_v2.5.1.tsv
+
+blacklist=$arriba/database/blacklist_hg38_GRCh38_v2.5.1.tsv.gz
+known_fusions=$arriba/database/known_fusions_hg38_GRCh38_v2.5.1.tsv.gz
+protein_domains=$arriba/database/protein_domains_hg38_GRCh38_v2.5.1.gff3
+cytobands=$arriba/database/cytobands_hg38_GRCh38_v2.5.1.tsv
 # -----------------------------------------------------------------------------
 
 # Sample line = array index + 1 (skip header). Columns: sample,fastq_1,fastq_2,...
@@ -55,7 +57,7 @@ if [ "$SLURM_ARRAY_TASK_ID" -eq 1 ]; then
 fi
 
 bash "$scriptsdir/arriba.sh" "$cpu" "$sample" "$fq1" "$fq2" "$sdir" \
-  "$star_index" "$fasta" "$gtf" "$arriba_dir" "$blacklist" "$known_fusions" "$protein_domains" "$cytobands" \
+  "$star_index" "$fasta" "$gtf" "$arriba" "$blacklist" "$known_fusions" "$protein_domains" "$cytobands" \
   || { echo "arriba.sh failed for $sample" >&2; exit 1; }
 
 echo "Done $sample"
