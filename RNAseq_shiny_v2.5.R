@@ -114,17 +114,6 @@ app_ui = page_fluid(
              )
     ),
 
-    ### Data table
-    #tabPanel("Expression",
-    #         card(
-     #          card_header(strong("Reference transcript based on Matched Annotation from NCBI and EMBL-EBI (MANE)")),
-    #           selectInput("table_choice", "Choose an expression metric: ",
-     #                      choices = c("Normalised expression", "Raw counts"),
-    #                       selected = "Normalised expression"),
-    #           DTOutput("exonTPM")
-     #        )
-    #),
-
     ### Plot of Expression
     tabPanel("Plot",
              card(plotlyOutput("Expression_tpm",width = "1500px")),
@@ -451,21 +440,6 @@ server = function(input, output, session) {
       width = 400,
       alt = "My Figure"
     )},deleteFile = FALSE)
-
-  ### Data table
- # output$exonTPM = renderDT({
-#    if(input$table_choice == 'Normalised expression') {
- #     datatable(
-  #      rd$reactive_inputs()$fc_exons_tpm_reactive,
-  #      rownames = FALSE,
-  #      options = list(pageLength = 100,lengthChange = FALSE,info = FALSE))
-  #  } else if (input$table_choice == "Raw counts") {
-  #    datatable(
-  #      rd$reactive_inputs()$fc_exons_raw_reactive,
-  #      rownames = FALSE,
-  #      options = list(pageLength = 100,lengthChange = FALSE,info = FALSE))
-  #  }
-  #})
 
   ### Plotly expression: TPM and OUTRIDER normcounts
   output$Expression_tpm = renderPlotly({

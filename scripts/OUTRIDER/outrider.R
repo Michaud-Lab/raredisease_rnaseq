@@ -36,6 +36,7 @@ register(MulticoreParam(params$cpu, params$cpu * 2, progressbar = FALSE))
 candidates = read.csv(file.path(args[1], 'data/input/candidate_genes_ALL.csv'))
 candidates$ensembl_proband = paste0(candidates$ensembl,'_',candidates$proband)
 reference_cohorte = read.table(params$reference_cohorte)[,1]
+
 # -----------------------------------------------------------------------------
 # 3. gene annotation map
 # -----------------------------------------------------------------------------

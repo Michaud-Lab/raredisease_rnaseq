@@ -4,6 +4,25 @@ All notable changes to this project are documented here.
 
 ---
 
+## 2026-12-10 — remove-genemodel-plot
+
+**Removed**
+- `scripts/Shiny/rnaseq_shinyhelper_functions.R`: `genemodel_plot()`, the ggplot gene-model / FRASER / coverage stack, unused since the "Gene model" tab was replaced by `splicing_statistics_plotly()`. The comment above `splicing_statistics_plotly()` no longer refers to it.
+
+---
+
+## 2026-12-09 — outrider-exon-refit-on-candidate-change
+
+**Changed**
+- `scripts/OUTRIDER/outrider.R`: `outrider_per_exon()` now refits a proband's per-exon OUTRIDER (only that proband; per-gene fits stay cached) when `candidate_genes_ALL.csv` lists a candidate gene that its `cohort_normcounts_exons_<proband>.rds` does not cover, so `exons_normcounts_ggplot_OUTRIDER.tsv` follows candidate list changes without `force_outrider = TRUE`.
+  - The cohort normcounts files now carry a `candidate_ensembl` attribute (the candidate genes they were built for), so a candidate gene with no exon passing the expression filter does not trigger a refit on every run. Files written before this change fall back to the `ensemblID`s present in the table (one refit at most, after which the attribute is set).
+  - Genes removed from the candidate list do not trigger a refit; their rows remain in the normcounts until the proband is next refitted.
+- `scripts/OUTRIDER/outrider.slurm`: `force_outrider` now defaults to `FALSE` (cached fits are reused; new probands are still fitted). Removed the call to `outrider_one_vs_ref.R`, which is not in the repository.
+- `scripts/cp_and_cleanup.R`: FRASER genome-wide results are read from `FRASER/bams_chr_subset/` instead of `FRASER/bams_chr_subset_refcohorte/`.
+- `scripts/FRASER/fraser_gw.R`: removed the unused `reference_cohorte` argument (and its usage line).
+
+---
+
 ## 2026-12-08 — arriba-fusion-candidates
 
 **Added**
@@ -55,7 +74,7 @@ All notable changes to this project are documented here.
 
 **Removed**
 - `plot_expression_family()` and its UI/server code, its tests (`scripts/tests/testthat/test_helper_functions.R`) and its README mention.
-- The original "Gene model" tab (and its window slider, reference-interval slider and `Figure_genemodel` output) from `RNAseq_shiny_v2.5.R`; `genemodel_plot()` is kept in the helper file but no longer called.
+- The original "Gene model" tab (and its window slider, reference-interval slider and `Figure_genemodel` output) from `RNAseq_shiny_v2.5.R`; `genemodel_plot()` is kept in the helper file but no longer called. (Removed on 2026-12-10.)
 
 ---
 
