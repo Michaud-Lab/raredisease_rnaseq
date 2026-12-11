@@ -14,7 +14,7 @@ params$masterlog = args[3]
 params$fc_exons = args[4]
 params$fc_genes = args[5]
 params$gtf = args[6]
-params$scratchdir = '/home/renaut/scratch/arriba/'
+params$scratchdir = args[7]   # arriba output dir, from featureCounts.sh (arriba.arriba_outdir in configs.json)
 # -----------------------------------------------------------------------------
 # 2. Load reference data
 # -----------------------------------------------------------------------------

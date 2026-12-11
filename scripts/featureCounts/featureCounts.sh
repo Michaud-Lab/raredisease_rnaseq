@@ -11,6 +11,7 @@ masterlog=$8
 fc_exons=$9
 fc_genes="${10}"
 candidate_genes="${11}"   # e.g. data/input/candidate_genes.csv (column "proband" lists the probands to keep)
+scratchdir="${12}"        # arriba output dir (holds fusions_filtered.tsv), passed on to featureCounts.R
 
 mkdir -p $workdir/featureCounts
 
@@ -89,7 +90,7 @@ fi
 #paste $workdir/featureCounts/feature_counts_perexon_pertranscript_SR.txt  <(cut -f7-  $workdir/featureCounts/feature_counts_perexon_pertranscript_LR.txt) >$workdir/featureCounts/feature_counts_perexon_pertranscript.txt
 
 #Rscript for data clean-up
-Rscript featureCounts.R $workdir $ens_gene $masterlog $fc_exons $fc_genes $genome_in
+Rscript featureCounts.R $workdir $ens_gene $masterlog $fc_exons $fc_genes $genome_in $scratchdir
 
 #echo $workdir $ens_gene $masterlog $fc_exons $fc_genes $genome_in
 echo 'Done featureCounts.R Rscript'
