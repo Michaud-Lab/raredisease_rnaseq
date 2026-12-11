@@ -20,10 +20,10 @@ read fc_exons fc_genes gtf_out gtf_MANE ens_gene masterlog  < <(
   jq -r '.featureCounts | [.fc_exons, .fc_genes, .gtf_out, .gtf_MANE, .ens_gene, .masterlog] | @tsv' ../../data/input/configs.json
 )
 
-echo $candidate_genes_extra
+read scratchdir < <(jq -r '.arriba.arriba_outdir' ../../data/input/configs.json)
 
 #run
-./featureCounts.sh $cpu $gtf $gtf_out "$rnasplice_bamdir" $workdir $gtf_MANE $ens_gene $masterlog $fc_exons $fc_genes $candidate_genes
+./featureCounts.sh $cpu $gtf $gtf_out "$rnasplice_bamdir" $workdir $gtf_MANE $ens_gene $masterlog $fc_exons $fc_genes $candidate_genes $scratchdir
 #echo $cpu $gtf $gtf_out "$rnasplice_bamdir" $workdir $gtf_MANE $ens_gene $masterlog $fc_exons $fc_genes $candidate_genes
 #echo 'Done featureCounts.sh'
 
