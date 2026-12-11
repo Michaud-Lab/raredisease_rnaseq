@@ -221,10 +221,14 @@ candidate_genes_gw_annotations2 = function(candidates,
   
   #remove the candidates with no HPO match in the automated analysis:
   low_priority = candidates$`HPO proband-gene matches` == 'no match' & grepl('Automated',candidates$Criteria)
-  removed_criteria = table(candidates$Criteria[low_priority])
   candidates = candidates[!low_priority,]
-  cat(paste0('Removed ', sum(low_priority), ' low priority candidates',
-             if(sum(low_priority) > 0) paste0(':\n', paste0('  - ', names(removed_criteria), ': ', removed_criteria, collapse = '\n')), '\n'))
+  
+  print(paste0('Removed ', sum(low_priority), ' low priority candidates'))
+  print(paste0('~~~ Kept ', length(grep('OUTRIDER',x = candidates$Criteria)), ' OUTRIDER high priority candidates'))
+  print(paste0('~~~ Kept ', length(grep('FRASER',x = candidates$Criteria)), ' FRASER high priority candidates'))
+  print(paste0('~~~ Kept ', length(grep('gw ASE',x = candidates$Criteria)), ' ASE high priority candidates'))
+  print(paste0('~~~ Kept ', length(grep('Arriba',x = candidates$Criteria)), ' ARRIBA high priority candidates')) 
+  print(paste0('~~~ Kept ', length(grep('HPO',x = candidates$Criteria)), ' HPO high priority candidates')) 
   
   #Load files
   gw_l = list()

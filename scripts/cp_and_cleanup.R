@@ -144,7 +144,7 @@ for (i in 1:nrow(candidates)) {
     system(paste0('cp ', in_dir, '*_res_dt_candidate_gene.csv ', out_dir, '/.'))
 }
 
-tick('7. Candidate BAM/depth/FRASER copy')
+tick('7. copy Candidate BAM/depth/FRASER')
 
 # -----------------------------------------------------------------------------
 # 8. Fix and copy MultiQC HTML report (remove malformed JS line)
