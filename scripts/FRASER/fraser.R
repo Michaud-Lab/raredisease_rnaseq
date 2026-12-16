@@ -138,8 +138,15 @@ fraser_pipeline = function(candidates = candidates, i = 1,reference_cohorte = NU
       )
 
       if(geneID == 'CHKB') geneID = 'CHKB;CHKB-CPT1B'
+      # exact match first; fall back to matching one symbol inside 'A;B' style entries
       temp = which(res_dt$hgncSymbol == geneID)
-      candidate_gene_localisation = temp[!is.na(temp)][1]
+      if (length(temp) == 0) {
+        temp = which(vapply(strsplit(as.character(res_dt$hgncSymbol), ';', fixed = TRUE),
+                            function(s) geneID %in% s, logical(1)))
+      }
+      # keep only rows with usable coordinates (NA start/end makes the sashimi plot fail)
+      temp = temp[!is.na(res_dt$start[temp]) & !is.na(res_dt$end[temp])]
+      candidate_gene_localisation = temp[1]
       control_samples = sampleTable$sampleID[grepl('_03_', sampleTable$bamFile) | grepl('LC_', sampleTable$bamFile) | grepl('F_', sampleTable$bamFile)]
       control_samples = control_samples[control_samples != proband][1:5]
 
@@ -160,7 +167,12 @@ fraser_pipeline = function(candidates = candidates, i = 1,reference_cohorte = NU
 
       print(paste0('Sashimi: gene ', geneID, ', row in res_dt = ', candidate_gene_localisation, ', n control samples = ', sum(!is.na(control_samples))))
       control_samples = control_samples[!is.na(control_samples)]
-      png(sashimi_file, width = 1000 + length(temp[!is.na(temp)]) * 5, height = 1200)
+      if (is.na(candidate_gene_localisation)) {
+        print(paste0('Sashimi SKIPPED for ', geneID, ' ~~~ no junction with valid start/end found in res_dt'))
+        print(paste0('Done sample ~~~ ', i, ', gene: ',geneID,' ~~~ Time is: ', Sys.time()))
+        return(invisible(NULL))
+      }
+      png(sashimi_file, width = 1000 + length(temp) * 5, height = 1200)
       tryCatch(plotBamCoverageFromResultTable(
         fds,
         result = res_dt[candidate_gene_localisation, ],
