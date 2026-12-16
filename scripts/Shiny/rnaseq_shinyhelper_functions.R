@@ -203,13 +203,15 @@ gene_model_plotly = function(gene, gene_name, xlims) {
       showlegend = FALSE)
   }
 
+  # one dashed line per position (xintercept may hold one or two positions); label on the first only
   if(length(mutation) > 0) {
-    gene_model_plot = gene_model_plot %>%
-      add_lines(x = rep(xintercept[1], 2), y = c(-0.8, 0.8), line = list(color = 'darkblue', dash = 'dash', width = 2),
-                hoverinfo = 'none', showlegend = FALSE) %>%
-      add_text(x = xintercept[1], y = 0.6, text = gene$annotate_label, textposition = 'bottom left',
-               textfont = list(size = 14, color = 'darkblue'), hoverinfo = 'none', showlegend = FALSE)
-  }
+    for(xi in 1:length(xintercept)) {
+      gene_model_plot = gene_model_plot %>%
+        add_lines(x = rep(xintercept[xi], 2), y = c(-0.8, 0.8), line = list(color = 'darkblue', dash = 'dash', width = 2),
+                  hoverinfo = 'none', showlegend = FALSE) %>%
+        add_text(x = xintercept[xi], y = 0.6, text = gene$annotate_label[xi], textposition = c('bottom left','bottom right')[xi],
+                 textfont = list(size = 14, color = 'darkblue'), hoverinfo = 'none', showlegend = FALSE)
+  }}
   gene_model_plot %>% layout(
     xaxis = list(title = paste0('Chromosome ',merged_exons_df[1,1],' (Kb)'), range = xlims),
     yaxis = list(title = gene_name, range = c(-0.8, 0.8), showticklabels = FALSE, zeroline = FALSE, showgrid = FALSE),
@@ -273,8 +275,10 @@ fraser_plotly = function(res_dt_candidate_gene_file, xlims, gene) {
       hoverinfo = 'text', text = hover(d_zero), showlegend = FALSE)
   }
   if(length(mutation) > 0) {
-    fraser_plot = fraser_plot %>% add_lines(x = rep(xintercept[1], 2), y = c(-0.2, ymax),
+    for(xi in 1:length(xintercept)) {
+      fraser_plot = fraser_plot %>% add_lines(x = rep(xintercept[xi], 2), y = c(-0.2, ymax),
       line = list(color = 'darkblue', dash = 'dash', width = 2), hoverinfo = 'none', showlegend = FALSE)
+    }
   }
   fraser_plot = fraser_plot %>% layout(
     xaxis = list(title = paste0('Chromosome ',gene$merged_exons_df[1,1],' (Kb)'), range = xlims),
@@ -332,8 +336,10 @@ coverage_plotly = function(depth_file, colmean_genes_counts_file, proband, xlims
                             '<br><b>Reference ', 100*(0.5 - conf.int/2), '-', 100*(0.5 + conf.int/2), 'th percentiles</b>: ',
                             round(ref_q[, 1], 2), ' - ', round(ref_q[, 2], 2)))
   if(length(mutation) > 0) {
-    coverage_plot = coverage_plot %>% add_lines(x = rep(xintercept[1], 2), y = c(0, max(ref_q[, 2], proband_cov, na.rm = TRUE)),
-      line = list(color = 'darkblue', dash = 'dash', width = 1), hoverinfo = 'none', showlegend = FALSE)
+    for(xi in 1:length(xintercept)) {
+      coverage_plot = coverage_plot %>% add_lines(x = rep(xintercept[xi], 2), y = c(0, max(ref_q[, 2], proband_cov, na.rm = TRUE)),
+        line = list(color = 'darkblue', dash = 'dash', width = 1), hoverinfo = 'none', showlegend = FALSE)
+    }
   }
   title = paste0('Coverage (proband in black, ',100*(1-conf.int)/2,'-',100*(1-(1-conf.int)/2),'th reference percentiles in orange)')
   coverage_plot %>% layout(xaxis = list(title = paste0(sub('chr','Chromosome ',depth[1,1]), ' (Kb)'), range = xlims), yaxis = list(title = 'Normalised coverage')) %>%
@@ -374,7 +380,7 @@ splicing_statistics_plotly = function(candidate = candidates,
   gene_model_plot = gene_model_plotly(gene, candidate$geneID, xlims)
   fraser_plot = fraser_plotly(res_dt_candidate_gene_file, xlims, gene)
   coverage_plot = coverage_plotly(depth_file, colmean_genes_counts_file, candidate$proband, xlims, gene, conf.int)
-  junctions_plot = junctions_plotly(res_dt_candidate_gene_file, xlims = xlims, xintercept = if(length(gene$mutation) > 0) gene$xintercept[1] else NULL)
+  junctions_plot = junctions_plotly(res_dt_candidate_gene_file, xlims = xlims, xintercept = if(length(gene$mutation) > 0) gene$xintercept else NULL)
 
   # Combine the four panels into one interactive figure (own x axis labels on each panel, ranges linked).
   heights = c(2, 3, 5, 3); margin = 0.04
@@ -449,8 +455,9 @@ junctions_plotly = function(fraser_file,
                     '<br><b>deltaPSI</b>: ', d_prob$deltaPsi[r]))
   }
   if(length(xintercept) > 0) {
-    p = p %>% add_lines(x = rep(xintercept[1], 2), y = c(0, max(all_counts)),
-      line = list(color = 'darkblue', dash = 'dash', width = 1), hoverinfo = 'none', showlegend = FALSE)
+    for(xi in 1:length(xintercept)) {
+      p = p %>% add_lines(x = rep(xintercept[xi], 2), y = c(0, max(all_counts)),
+        line = list(color = 'darkblue', dash = 'dash', width = 1), hoverinfo = 'none', showlegend = FALSE)}
   }
   p %>% layout(
     xaxis = list(title = paste0(sub('chr', 'Chromosome ', fr$seqnames[1]), ' (Kb)'), range = xlims, tickformat = ',.3~f', exponentformat = 'none'),   # same label as the other panels
