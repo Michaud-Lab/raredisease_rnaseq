@@ -73,7 +73,7 @@ tick('3. Compile genome-wide FRASER')
 # -----------------------------------------------------------------------------
 # 4. Copy scripts and project metadata
 # -----------------------------------------------------------------------------
-rm_temp = paste0('rm ', params$workdir, "/scripts/FRASER/.Rsubread*")
+rm_temp = paste0('rm -f ', params$workdir, "/scripts/FRASER/.Rsubread*")
 
 cp_scripts = paste0("rsync -av --exclude='deprecat*' --exclude='.*' --exclude='slurm*' ",
                     params$workdir, "/scripts ", params$datadir, "/.")

@@ -26,8 +26,8 @@ build_fusions_filtered <- function(outdir) {
   if (length(per_sample) == 0) return(invisible(NULL))
   fus <- do.call(rbind, per_sample)
 
-  # Keep the '_03_PAX' samples only, then drop every fusion involving a gene found in more than one sample
-  fus <- fus[grepl("_03_PAX", fus$sample), , drop = FALSE]
+  #Remove the '_01/02' parents, then drop every fusion involving a gene found in more than one sample
+  fus <- fus[!grepl("_0[12]_", fus$sample), , drop = FALSE]
   if (nrow(fus) > 0) {
     # gene1/gene2 can hold several genes, e.g. 'GENEA(1234),GENEB(567)'; everything after a '(' is dropped
     split_genes <- function(x) unique(trimws(sub("\\(.*$", "", unlist(strsplit(x, ",")))))
