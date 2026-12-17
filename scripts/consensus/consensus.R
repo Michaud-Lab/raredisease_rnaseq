@@ -37,13 +37,18 @@ consensus_pipeline = function(candidates = candidates, i = 1){
   stop = candidates$stop[i] + 5000
   params$geneID = candidates$geneID[i]
   params$out_dir = paste0(params$FRASER,'/bams_subset/gene',candidates$geneID[i],'_chr',chr,'_',start,'_',stop,'/')
-  params$bam_file = paste0(sub('_PBMC','_PB',candidates$proband[i]),'_sorted_chrN.bam')
+  params$bam_file = paste0(candidates$proband[i],'_sorted_chrN.bam')
   params$gene_variants_annotated = paste0(params$out_dir,'/gene',candidates$geneID[i],'variants_annotated.tsv')
   params$region = paste0('chr',chr,":",candidates$start[i],"-",candidates$stop[i])
   params$fasta_out = paste0(params$consensus,'gene',params$geneID,'_',candidates$proband[i],".fasta")
   
   # Build consensus sequence
   if (params$geneID != "" & (length(params$transcript) > 0) & (chr != 'MT')) {
+    # the subset BAM is produced by fraser.sh: skip (and say why) if it is missing
+    if (!file.exists(file.path(params$out_dir, params$bam_file))) {
+      print(paste0('Sample ~~~ ', i, ', gene: ', params$geneID, ' SKIPPED ~~~ subset BAM not found: ', file.path(params$out_dir, params$bam_file)))
+      return(invisible(NULL))
+    }
     command = paste('./consensus.sh', params$geneID, params$transcript, params$ref_file,
                     params$ref_annot, params$out_dir, params$bam_file, params$consensus, params$region)
     
