@@ -216,9 +216,7 @@ app_ui = page_fluid(
              card(
                card_header(strong('Integrative Genome Viewer')),
                useShinyjs(), # Initialize shinyjs
-               actionButton("addBamLocalFileButton",
-                            "Show gene alignment",
-                            style = "background-color: red; color: white; border-color: darkorchid;")),
+               uiOutput("igv_view_ui")),
              card(
                igvShinyOutput('igvShiny',width = "100%")
              )
@@ -600,7 +598,6 @@ server = function(input, output, session) {
     row_of_pdf = suppressWarnings(as.integer(sub("_.*", "", substring(pdfs, nchar(stem) + 1))))
     pdf = pdfs[which(row_of_pdf == i)]
     card(
-      card_header(strong(paste0(i, ". ", d$gene1[i], " :: ", d$gene2[i], " (", d$type[i], ")"))),
       if (length(pdf) == 0) {
         em("Plot not found for this event.")
       } else {
@@ -611,25 +608,67 @@ server = function(input, output, session) {
     )
   })
 
-  ### IGV
-  observeEvent(input$addBamLocalFileButton, {
+  ### IGV: selector of what to show: the candidate gene (default) or a breakpoint of one of the proband's Arriba fusions.
+  ###   Breakpoint BAMs: <datadir>/arriba/breakpoint_bams/<sample>_<gene1>_<gene2>_bp1.bam / _bp2.bam (see arriba_merge.slurm)
+  breakpoint_bam = function(d, i, n) {
+    tag = gsub("[^A-Za-z0-9._-]", "_", paste(d$sample[i], d$gene1[i], d$gene2[i], sep = "_"))
+    file.path(active_ds()$datadir, "arriba", "breakpoint_bams", paste0(tag, "_bp", n, ".bam"))
+  }
+
+  output$igv_view_ui = renderUI({
+    candidates = active_ds()$candidates
+    choices = setNames("gene", paste0("Gene: ", candidates$geneID[rd$i()]))
+    d = fusion_data()
+    if (!is.null(d)) {
+      for (i in seq_len(nrow(d))) for (n in 1:2) {
+        if (file.exists(breakpoint_bam(d, i, n)))
+          choices = c(choices, setNames(paste0(i, "_", n),
+            paste0("Fusion ", i, ": ", d$gene1[i], " :: ", d$gene2[i], " - breakpoint ", n, " (chr", d[[paste0("breakpoint", n)]][i], ")")))
+      }
+    }
+    selectInput("igv_view", "Show in IGV:", choices = choices, selected = "gene", width = "600px")
+  })
+
+  # The alignment is loaded as soon as the viewer is ready (igvReady fires each time the widget is (re)rendered)
+  # and each time the selector changes.
+  igv_loaded = reactiveVal(character(0))   # track names currently loaded
+  observeEvent(list(input$igvReady, input$igv_view), {
+    req(input$igv_view)
     ds = active_ds()
     candidates = ds$candidates
-    gene_dir = paste0(ds$datadir,'/bams_subset/gene',candidates$geneID[rd$i()],'_chr',candidates$chromosome[rd$i()],'_',candidates$start[rd$i()]-5000,'_',candidates$stop[rd$i()]+5000,'/')
-    bamFile = paste0(gene_dir,candidates$proband[rd$i()],"_sorted_chrN.bam")
+    if (input$igv_view == "gene") {
+      gene_dir = paste0(ds$datadir,'/bams_subset/gene',candidates$geneID[rd$i()],'_chr',candidates$chromosome[rd$i()],'_',candidates$start[rd$i()]-5000,'_',candidates$stop[rd$i()]+5000,'/')
+      bamFile = paste0(gene_dir,candidates$proband[rd$i()],"_sorted_chrN.bam")
+      region = paste0("chr",candidates$chromosome[rd$i()],":",candidates$start[rd$i()],"-",candidates$stop[rd$i()])
+      trackName = input$proband
+      msg = paste0(candidates$proband[rd$i()], " ~ ", candidates$geneID[rd$i()])
+    } else {
+      d = fusion_data()
+      req(d)
+      idx = as.integer(strsplit(input$igv_view, "_")[[1]])
+      req(idx[1] <= nrow(d))
+      bamFile = breakpoint_bam(d, idx[1], idx[2])
+      bp = strsplit(d[[paste0("breakpoint", idx[2])]][idx[1]], ":")[[1]]
+      region = paste0("chr", bp[1], ":", max(1, as.integer(bp[2]) - 500), "-", as.integer(bp[2]) + 500)
+      trackName = paste0(d$gene1[idx[1]], "::", d$gene2[idx[1]], " bp", idx[2])
+      msg = paste0(d$sample[idx[1]], " ~ ", trackName)
+    }
     if (!file.exists(bamFile)) {
-      showNotification(paste0("No BAM file found for ", candidates$proband[rd$i()], " ~ ", candidates$geneID[rd$i()]), type = "warning")
+      showNotification(paste0("No BAM file found for ", msg), type = "warning")
       return()
     }
-    showGenomicRegion(session, id="igvShiny",paste0("chr",candidates$chromosome[rd$i()],":",candidates$start[rd$i()],"-",candidates$stop[rd$i()]))
+    if (length(igv_loaded()) > 0) removeTracksByName(session, id = "igvShiny", trackNames = igv_loaded())
+    showGenomicRegion(session, id="igvShiny", region)
     bamAlign = readGAlignments(bamFile, param = Rsamtools::ScanBamParam(what="seq"))
-    loadBamTrackFromLocalData(session, id="igvShiny", trackName=input$proband, data=bamAlign)
-    runjs("document.getElementById('addBamLocalFileButton').style.backgroundColor = 'green';")
+    # breakpoint BAMs (STAR/Arriba) use contig names without the 'chr' prefix; IGV's hg38 needs it
+    lv = seqlevels(bamAlign)
+    seqlevels(bamAlign) = ifelse(grepl("^chr", lv), lv, ifelse(lv == "MT", "chrM", paste0("chr", lv)))
+    loadBamTrackFromLocalData(session, id="igvShiny", trackName=trackName, data=bamAlign)
+    igv_loaded(trackName)
   })
 
   ### Default hg38 view
   output$igvShiny = renderIgvShiny({
-    runjs("document.getElementById('addBamLocalFileButton').style.backgroundColor = 'red';")
     candidates = active_ds()$candidates
     genomeOptions = parseAndValidateGenomeSpec('hg38',initialLocus=paste0("chr",candidates$chromosome[rd$i()],":",candidates$start[rd$i()],"-",candidates$stop[rd$i()]))
     igvShiny(genomeOptions)
