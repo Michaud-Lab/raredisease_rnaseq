@@ -204,7 +204,7 @@ app_ui = page_fluid(
       card(
         card_header(strong('Gene fusions')),
         'Gene fusions and other structural rearrangements called from RNAseq with Arriba (high-confidence events only).',
-        'One plot per fusion event, in the order of the table below.'),
+        'Select a fusion event to display its plot (numbered as in the table below).'),
       card(
         card_header(strong('Fusion events for the selected proband')),
         DTOutput("fusion_table")),
@@ -576,31 +576,39 @@ server = function(input, output, session) {
               options = list(pageLength = 50, columnDefs = list(list(className = 'dt-center', targets = "_all"))))
   })
 
-  # One card per fusion, each embedding its PDF
+  # Selector of the fusion event to plot (rebuilt, and reset to the first event, when the proband changes)
   output$fusion_plots = renderUI({
     d = fusion_data()
     if (is.null(d)) return(NULL)
+    choices = setNames(seq_len(nrow(d)), paste0(seq_len(nrow(d)), ". ", d$gene1, " :: ", d$gene2, " (", d$type, ")"))
+    tagList(
+      selectInput("fusion_select", "Select a fusion event to plot:", choices = choices, selected = 1, width = "500px"),
+      uiOutput("fusion_plot_one"))
+  })
+
+  # Only the PDF of the selected fusion is embedded
+  output$fusion_plot_one = renderUI({
+    d = fusion_data()
+    req(d, input$fusion_select)
+    i = as.integer(input$fusion_select)
+    req(i %in% seq_len(nrow(d)))
     prefix = fusion_prefix()
-    pdf_dir = file.path(active_ds()$datadir, "arriba")
-    pdfs = list.files(pdf_dir, pattern = "\\.pdf$")
+    pdfs = list.files(file.path(active_ds()$datadir, "arriba"), pattern = "\\.pdf$")
     stem = paste0("fusions_", input$proband, "_")
     pdfs = pdfs[startsWith(pdfs, stem)]
     # file name is fusions_<proband>_<row>_<gene1>_<gene2>.pdf: pull out <row>
     row_of_pdf = suppressWarnings(as.integer(sub("_.*", "", substring(pdfs, nchar(stem) + 1))))
-
-    lapply(seq_len(nrow(d)), function(i) {
-      pdf = pdfs[which(row_of_pdf == i)]
-      card(
-        card_header(strong(paste0(i, ". ", d$gene1[i], " :: ", d$gene2[i], " (", d$type[i], ")"))),
-        if (length(pdf) == 0) {
-          em("Plot not found for this event.")
-        } else {
-          tags$iframe(src = paste0(prefix, "/", URLencode(pdf[1])),
-                      width = "100%", height = "800px", style = "border: 0;")
-        },
-        full_screen = TRUE
-      )
-    })
+    pdf = pdfs[which(row_of_pdf == i)]
+    card(
+      card_header(strong(paste0(i, ". ", d$gene1[i], " :: ", d$gene2[i], " (", d$type[i], ")"))),
+      if (length(pdf) == 0) {
+        em("Plot not found for this event.")
+      } else {
+        tags$iframe(src = paste0(prefix, "/", URLencode(pdf[1])),
+                    width = "100%", height = "800px", style = "border: 0;")
+      },
+      full_screen = TRUE
+    )
   })
 
   ### IGV
