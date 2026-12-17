@@ -323,15 +323,24 @@ coverage_plotly = function(depth_file, colmean_genes_counts_file, proband, xlims
   ref_mat = as.matrix(depth_filtered[, -c(1:2)][, !is_proband[-c(1:2)], drop = FALSE])
   ref_q = matrixStats::rowQuantiles(ref_mat, probs = c(0.5 - conf.int/2, 0.5 + conf.int/2), na.rm = TRUE)
   proband_cov = depth_filtered[, is_proband][1:nrow(depth_filtered)]
+  # downsample: long genes (e.g. ARID1B, ~89,000 positions) make a ~20 MB figure that can drop the websocket; average
+  # consecutive positions into at most max_points bins (all three traces share the same bins)
+  max_points = 20000
+  pos = depth_filtered$POS
+  if(length(pos) > max_points) {
+    bin = ceiling(seq_along(pos) / ceiling(length(pos) / max_points))
+    avg = rowsum(cbind(pos, ref_q, proband_cov), bin) / as.vector(table(bin))
+    pos = avg[, 1]; ref_q = avg[, 2:3, drop = FALSE]; proband_cov = avg[, 4]
+  }
   orange = 'rgba(255,140,0,0.7)'   # darkorange1, alpha 0.7
   coverage_plot = plot_ly() %>%
-    add_trace(x = depth_filtered$POS, y = ref_q[, 2], type = 'scatter', mode = 'lines', line = list(color = orange, width = 1),
+    add_trace(x = pos, y = ref_q[, 2], type = 'scatter', mode = 'lines', line = list(color = orange, width = 1),
               hoverinfo = 'none', showlegend = FALSE) %>%
-    add_trace(x = depth_filtered$POS, y = ref_q[, 1], type = 'scatter', mode = 'lines', line = list(color = orange, width = 1),
+    add_trace(x = pos, y = ref_q[, 1], type = 'scatter', mode = 'lines', line = list(color = orange, width = 1),
               fill = 'tonexty', fillcolor = orange, hoverinfo = 'none', showlegend = FALSE) %>%
-    add_trace(x = depth_filtered$POS, y = proband_cov, type = 'scatter', mode = 'lines', line = list(color = 'black', width = 1),
+    add_trace(x = pos, y = proband_cov, type = 'scatter', mode = 'lines', line = list(color = 'black', width = 1),
               hoverinfo = 'text', showlegend = FALSE,   # hover on the proband line also reports the reference band at that position
-              text = paste0('<b>Position</b>: ', round(depth_filtered$POS, 3), ' Kb',
+              text = paste0('<b>Position</b>: ', round(pos, 3), ' Kb',
                             '<br><b>Proband</b>: ', round(proband_cov, 2),
                             '<br><b>Reference ', 100*(0.5 - conf.int/2), '-', 100*(0.5 + conf.int/2), 'th percentiles</b>: ',
                             round(ref_q[, 1], 2), ' - ', round(ref_q[, 2], 2)))
