@@ -214,11 +214,12 @@ app_ui = page_fluid(
     ### Plot of Structural variation
     tabPanel("IGV",
              card(
+               height = "250px",
                card_header(strong('Integrative Genome Viewer')),
                useShinyjs(), # Initialize shinyjs
                uiOutput("igv_view_ui")),
              card(
-               igvShinyOutput('igvShiny', width = "100%", height = "600px") 
+               igvShinyOutput('igvShiny', width = "100%", height = "800px") 
              )
     ),
 
@@ -626,10 +627,7 @@ server = function(input, output, session) {
             paste0("Fusion ", i, ": ", d$gene1[i], " :: ", d$gene2[i], " - breakpoint ", n, " (chr", d[[paste0("breakpoint", n)]][i], ")")))
       }
     }
-    tagList(
-      # selector box 50% taller than the default (38 px -> 57 px), text kept vertically centred
-      tags$style("#igv_view_ui .selectize-input { min-height: 57px; padding-top: 16px; }"),
-      selectInput("igv_view", "Show in IGV:", choices = choices, selected = "gene", width = "600px"))
+    selectInput("igv_view", "Show in IGV:", choices = choices, selected = "gene", width = "600px")
   })
 
   # The alignment is loaded as soon as the viewer is ready (igvReady fires each time the widget is (re)rendered)

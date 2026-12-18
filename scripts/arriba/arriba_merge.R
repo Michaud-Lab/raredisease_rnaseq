@@ -1,7 +1,8 @@
 #!/usr/bin/env Rscript
 # Build <outdir>/fusions_filtered.tsv: the filtered Arriba fusions of all samples
-# (one <outdir>/output_arriba_<sample>/fusions_filtered_<sample>.tsv each), restricted to the '_03_PAX' samples,
-# without the fusions involving a gene found in more than one sample.
+# (one <outdir>/output_arriba_<sample>/fusions_filtered_<sample>.tsv each), Remove the '_01/02' parents,
+# without the fusions involving a gene found in more than one sample, and keeping only the first of rows sharing
+# the same breakpoint1 and breakpoint2.
 # Run once after the whole arriba array has finished (see arriba_merge.slurm);
 # cp_and_cleanup.R then copies the result into data/arriba/.
 #
@@ -28,6 +29,12 @@ build_fusions_filtered <- function(outdir) {
 
   #Remove the '_01/02' parents, then drop every fusion involving a gene found in more than one sample
   fus <- fus[!grepl("_0[12]_", fus$sample), , drop = FALSE]
+  # Same breakpoint1 and breakpoint2 in one sample: keep only the first row
+  if (nrow(fus) > 0) {
+    dup <- duplicated(fus[, c("sample", "breakpoint1", "breakpoint2")])
+    message("Fusions: removed ", sum(dup), " rows with the same breakpoint1 and breakpoint2 as an earlier row of the sample")
+    fus <- fus[!dup, , drop = FALSE]
+  }
   if (nrow(fus) > 0) {
     # gene1/gene2 can hold several genes, e.g. 'GENEA(1234),GENEB(567)'; everything after a '(' is dropped
     split_genes <- function(x) unique(trimws(sub("\\(.*$", "", unlist(strsplit(x, ",")))))
