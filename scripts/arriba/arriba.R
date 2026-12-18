@@ -81,12 +81,13 @@ fus$k <- ave(seq_len(nrow(fus)), fus$sample, FUN = seq_along)   # row number amo
 fus$width <- nchar(ave(fus$k, fus$sample, FUN = max))           # digits of the PDF numbers of the sample
 
 # 3. Plot with Arriba's draw_fusions.R, from the sample's sorted BAM. An existing PDF is kept.
+pdfdir <- file.path(outdir, "pdf")
 plot_fusion <- function(row) {
-  sdir <- file.path(outdir, paste0("output_arriba_", row$sample))
-  bam  <- file.path(sdir, "Aligned.sortedByCoord.out.bam")
+  bam <- file.path(outdir, paste0("output_arriba_", row$sample),"Aligned.sortedByCoord.out.bam")
+  
   # Genes go in the file name; keep only characters that are safe in a file name
   genes <- gsub("[^A-Za-z0-9._-]+", "-", c(row$gene1, row$gene2))
-  pdf_out <- file.path(sdir, sprintf("fusions_%s_%0*d_%s_%s.pdf", row$sample, row$width, row$k, genes[1], genes[2]))
+  pdf_out <- file.path(pdfdir, sprintf("fusions_%s_%0*d_%s_%s.pdf", row$sample, row$width, row$k, genes[1], genes[2]))
   if (file.exists(pdf_out)) {
     message("Exists, skipping ", pdf_out)
     return(TRUE)
@@ -134,6 +135,7 @@ make_breakpoint_bams <- function(row) {
 
 # Run both functions for each row of fus data.frames
 dir.create(bpdir, showWarnings = FALSE)
+dir.create(pdfdir, showWarnings = FALSE)
 for (i in seq_len(nrow(fus))) {
   plot_fusion(fus[i, , drop = FALSE])
   make_breakpoint_bams(fus[i, , drop = FALSE])
