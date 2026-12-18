@@ -87,7 +87,6 @@ run_sample() {
 failed=0
 while IFS=, read -r -u 3 sample fq1 fq2 _; do
   [ -n "$sample" ] || continue
-  echo "Sample: $sample"
   if run_sample "$sample" "$fq1" "$fq2"; then
     echo "Done STAR/Arriba for $sample"
   else

@@ -141,4 +141,3 @@ for (i in seq_len(nrow(fus))) {
   make_breakpoint_bams(fus[i, , drop = FALSE])
 }
 
-message("Done arriba.R")
