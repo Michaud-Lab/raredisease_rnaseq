@@ -218,7 +218,7 @@ app_ui = page_fluid(
                useShinyjs(), # Initialize shinyjs
                uiOutput("igv_view_ui")),
              card(
-               igvShinyOutput('igvShiny', width = "100%", height = "600px")   # htmlwidgets default is 400px; +50%
+               igvShinyOutput('igvShiny', width = "100%", height = "600px") 
              )
     ),
 
@@ -666,6 +666,14 @@ server = function(input, output, session) {
     # breakpoint BAMs (STAR/Arriba) use contig names without the 'chr' prefix; IGV's hg38 needs it
     lv = seqlevels(bamAlign)
     seqlevels(bamAlign) = ifelse(grepl("^chr", lv), lv, ifelse(lv == "MT", "chrM", paste0("chr", lv)))
+    # igvShiny builds the BAM track config without 'showSoftClips' (igv.js then hides soft clips). Wrap the browser's
+    # loadTrack (once per browser) so every alignment track is created with showSoftClips: true.
+    runjs("var b = document.getElementById('igvShiny').igvBrowser;
+           if (b && !b.softClipsPatched) {
+             var orig = b.loadTrack.bind(b);
+             b.loadTrack = function(cfg) { if (cfg && cfg.type === 'alignment') cfg.showSoftClips = true; return orig(cfg); };
+             b.softClipsPatched = true;
+           }")
     loadBamTrackFromLocalData(session, id="igvShiny", trackName=trackName, data=bamAlign)
     igv_loaded(trackName)
   })

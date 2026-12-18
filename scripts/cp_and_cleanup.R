@@ -112,7 +112,6 @@ system(paste0('cp ', params$arribadir, '/output_arriba_*/fusions_*.pdf ',params$
 system(paste0('cp ', params$arribadir, '/fusions_filtered.tsv ', params$arriba, '/.'))
 system(paste0('cp -r ', params$arribadir, '/breakpoint_bams ', params$arriba, '/.')) 
 
-
 system(paste0('cp -r ', params$workdir, '/OUTRIDER/*OUTRIDER.tsv ', params$datadir, '/.'))
 system(paste0('cp -r ', params$workdir, '/OUTRIDER/table_genes_OUTRIDER.rds ', params$datadir, '/.'))
 tick('6. Sashimis, consensus, arriba, OUTRIDER')
