@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 
 ---
 
+## 2026-12-18 — arriba-single-job
+
+**Changed**
+- `scripts/arriba/arriba.slurm` is now ONE job (no array, no dependent merge job): it calls `arriba.R` once.
+- `scripts/arriba/arriba.sh` loops over the samples CSV and runs STAR + Arriba + samtools sort/index for each sample sequentially (samples whose sorted BAM exists are skipped; a failing sample is reported and the loop continues), and exits with status 1 if any sample failed.
+- `scripts/arriba/arriba.R` (new, replaces `arriba_draw.R`, `arriba_merge.R` and `arriba_merge.slurm`): first runs `arriba.sh` with `system()`, then reads every `fusions_<sample>.tsv`, keeps the high-confidence events and merges them; drops the `_01/_02` parents, keeps only the first row of a sample repeating a `breakpoint1`/`breakpoint2` pair, drops fusions involving a gene found in more than one sample, and saves `fusions_filtered.tsv`; plots each event of that table (skipped if its PDF already exists; old PDFs are not removed); cuts the `breakpoint_bams/` (`<sample>_<k>_<gene1>_<gene2>_bp<n>.bam`, `k` = the fusion's row among the sample's rows, as in the PDFs and the dashboard "plot" column, so two fusions with the same genes no longer overwrite each other; the IGV selector looks the files up with the same name).
+- The per-sample `fusions_filtered_<sample>.tsv` files are no longer written.
+- Fusion PDFs are now numbered by the row of the fusion among the sample's rows of `fusions_filtered.tsv`, so the number matches the "plot" column of the dashboard (before, it was the row in the unfiltered per-sample table).
+
+**Removed**
+- `scripts/arriba/arriba_draw.R`, `scripts/arriba/arriba_merge.R`, `scripts/arriba/arriba_merge.slurm`.
+
+---
+
 ## 2026-12-10 — remove-genemodel-plot
 
 **Removed**

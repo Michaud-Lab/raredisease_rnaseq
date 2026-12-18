@@ -610,12 +610,12 @@ server = function(input, output, session) {
   })
 
   ### IGV: selector of what to show: the candidate gene (default) or a breakpoint of one of the proband's Arriba fusions.
-  ###   Breakpoint BAMs: <datadir>/arriba/breakpoint_bams/<sample>_<gene1>_<gene2>_bp1.bam / _bp2.bam (see arriba_merge.slurm)
+  ###   Breakpoint BAMs: <datadir>/arriba/breakpoint_bams/<sample>_<k>_<gene1>_<gene2>_bp1.bam / _bp2.bam (see scripts/arriba/arriba.R; k = the fusion's "plot" number)
   ###   Gene BAMs:       <datadir>/bams_subset/gene<gene>_chr<chr>_<start-5000>_<stop+5000>/<proband>_sorted_chrN.bam
   ### The BAMs (+ their .bai) are not read into R: they are served to igv.js through resource paths, one per dataset (like
   ### the fusion PDFs), and igv.js fetches only the region it displays.
   breakpoint_bam = function(d, i, n) {
-    tag = gsub("[^A-Za-z0-9._-]", "_", paste(d$sample[i], d$gene1[i], d$gene2[i], sep = "_"))
+    tag = gsub("[^A-Za-z0-9._-]", "_", paste(d$sample[i], d$plot[i], d$gene1[i], d$gene2[i], sep = "_"))
     file.path(active_ds()$datadir, "arriba", "breakpoint_bams", paste0(tag, "_bp", n, ".bam"))
   }
   igv_gene_prefix = reactive({

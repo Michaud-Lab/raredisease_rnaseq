@@ -1,39 +1,42 @@
 #!/bin/bash
-# Align one sample with STAR (chimeric detection), call fusions with Arriba,
-# keep only high-confidence events, sort/index the BAM, then draw fusion plots (arriba_draw.R).
-# Called by arriba.slurm. Requires STAR, samtools and Rscript on PATH.
+# For each sample of the samples CSV (sequentially): align with STAR (chimeric detection), call fusions with Arriba and
+# sort/index the BAM. Exits with status 1 if any sample failed (the other samples are still processed).
+# Called by arriba.R (system()), which then does the cohort-wide steps. Requires STAR and samtools on PATH.
 #
-# Usage: arriba.sh cpu sample fq1 fq2 sdir star_index fasta gtf arriba_dir blacklist known_fusions protein_domains cytobands
+# Usage: arriba.sh cpu samples_csv outdir star_index fasta gtf arriba_dir blacklist known_fusions protein_domains
 
-set -euo pipefail
+set -uo pipefail
 
-if [ "$#" -ne 13 ]; then
-  echo "Usage: $0 cpu sample fq1 fq2 sdir star_index fasta gtf arriba_dir blacklist known_fusions protein_domains cytobands" >&2
+if [ "$#" -ne 10 ]; then
+  echo "Usage: $0 cpu samples_csv outdir star_index fasta gtf arriba_dir blacklist known_fusions protein_domains" >&2
   exit 1
 fi
 
 cpu=$1
-sample=$2
-fq1=$3
-fq2=$4
-sdir=$5
-star_index=$6
-fasta=$7
-gtf=$8
-arriba_dir=$9
-blacklist=${10}
-known_fusions=${11}
-protein_domains=${12}
-cytobands=${13}
+samples_csv=$2
+outdir=$3
+star_index=$4
+fasta=$5
+gtf=$6
+arriba_dir=$7
+blacklist=$8
+known_fusions=$9
+protein_domains=${10}
 
-# arriba_draw.R lives next to this script
-scriptdir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+mkdir -p "$outdir"
 
-mkdir -p "$sdir"
-echo "Sample: $sample"
+# STAR + Arriba + samtools for one sample; returns non-zero as soon as a step fails (no `set -e`: it is ignored in a
+# function called from an `if`, so every step is checked explicitly)
+run_sample() {
+  local sample=$1 fq1=$2 fq2=$3
+  local sdir=$outdir/output_arriba_$sample
+  mkdir -p "$sdir" || return 1
 
-# STAR + Arriba, the high-confidence filter and samtools only run if the sorted BAM is missing
-if [ ! -f "$sdir/Aligned.sortedByCoord.out.bam" ]; then
+  # STAR, Arriba and samtools only run if the sorted BAM is missing
+  if [ -f "$sdir/Aligned.sortedByCoord.out.bam" ]; then
+    echo "$sdir/Aligned.sortedByCoord.out.bam exists; skipping STAR and samtools."
+    return 0
+  fi
 
   # STAR with Arriba's recommended chimeric settings; the BAM is streamed into Arriba.
   # --chimOutType WithinBAM: chimeric alignments go in the main BAM (what Arriba reads).
@@ -70,24 +73,31 @@ if [ ! -f "$sdir/Aligned.sortedByCoord.out.bam" ]; then
       -b "$blacklist" \
       -k "$known_fusions" \
       -t "$known_fusions" \
-      -p "$protein_domains"
+      -p "$protein_domains" \
+  || { rm -f "$sdir/fusions_${sample}.tsv" "$sdir/fusions_discarded_${sample}.tsv"; return 1; }   # no partial table for arriba.R
 
-  # Keep only high-confidence events: the header plus rows whose confidence is "high".
-  # The column is found by name, so it doesn't depend on its position.
-  awk -F'\t' -v OFS='\t' 'NR==1 { for (i=1;i<=NF;i++) if ($i=="confidence") c=i; print; next }
-                           $c == "high"' "$sdir/fusions_${sample}.tsv" > "$sdir/fusions_filtered_${sample}.tsv"
-
-  # Sorted/indexed BAM (needed for the Arriba plots and IGV), then drop the unsorted one
-  samtools sort -@ "$cpu" -o "$sdir/Aligned.sortedByCoord.out.bam.partial" "$sdir/Aligned.out.bam"
-  mv "$sdir/Aligned.sortedByCoord.out.bam.partial" "$sdir/Aligned.sortedByCoord.out.bam"
-  samtools index "$sdir/Aligned.sortedByCoord.out.bam"
+  # Sorted/indexed BAM (needed for the Arriba plots, the breakpoint BAMs and IGV), then drop the unsorted one
+  samtools sort -@ "$cpu" -o "$sdir/Aligned.sortedByCoord.out.bam.partial" "$sdir/Aligned.out.bam" || return 1
+  mv "$sdir/Aligned.sortedByCoord.out.bam.partial" "$sdir/Aligned.sortedByCoord.out.bam" || return 1
+  samtools index "$sdir/Aligned.sortedByCoord.out.bam" || return 1
   rm "$sdir/Aligned.out.bam"
-else
-  echo "$sdir/Aligned.sortedByCoord.out.bam exists; skipping STAR, awk and samtools."
+}
+
+# Samples CSV: header, then sample,fastq_1,fastq_2,... (read on fd 3 so STAR/Arriba cannot consume it from stdin)
+failed=0
+while IFS=, read -r -u 3 sample fq1 fq2 _; do
+  [ -n "$sample" ] || continue
+  echo "Sample: $sample"
+  if run_sample "$sample" "$fq1" "$fq2"; then
+    echo "Done STAR/Arriba for $sample"
+  else
+    echo "STAR/Arriba failed for $sample" >&2
+    failed=$((failed + 1))
+  fi
+done 3< <(tail -n +2 "$samples_csv")
+
+if [ "$failed" -gt 0 ]; then
+  echo "$failed sample(s) failed" >&2
+  exit 1
 fi
-
-
-# Fusion plots (skipped by the R script if no fusions remain after filtering)
-Rscript "$scriptdir/arriba_draw.R" "$sdir" "$gtf" "$arriba_dir" "$cytobands" "$protein_domains" "$sample"
-
-echo "Done arriba.sh for $sample"
+echo "Done arriba.sh"
