@@ -49,6 +49,19 @@ message("Fusions: ", nrow(fus), " high-confidence rows in ", length(per_sample),
 # Remove the '_01/02' parents
 fus <- fus[!grepl("_0[12]_", fus$sample), , drop = FALSE]
 
+# gene1/gene2 can hold several genes, e.g. 'GENEA(1234),GENEB(567)'; everything after a '(' is dropped
+split_genes <- function(x) unique(trimws(sub("\\(.*$", "", unlist(strsplit(x, ",")))))
+
+# Remove the rows involving a gene that starts with one of these (haemoglobin, HLA-*, SELPLG): prefix matching, so that
+# e.g. 'HLA' also removes HLA-A, HLA-B, ...
+excluded_genes <- c('HBB','HBA1','HBA2','HBD','HLA','HBG','HBQ','HBE','HBZ','HBM','SELPLG')
+if (nrow(fus) > 0) {
+  starts_with_excluded <- function(g) any(vapply(excluded_genes, function(x) any(startsWith(g, x)), logical(1)))
+  excluded <- vapply(seq_len(nrow(fus)), function(i) starts_with_excluded(split_genes(c(fus$gene1[i], fus$gene2[i]))), logical(1))
+  message("Fusions: removed ", sum(excluded), " rows involving a gene starting with ", paste(excluded_genes, collapse = ", "))
+  fus <- fus[!excluded, , drop = FALSE]
+}
+
 # Same breakpoint1 and breakpoint2 in one sample: keep only the first row
 if (nrow(fus) > 0) {
   dup <- duplicated(fus[, c("sample", "breakpoint1", "breakpoint2")])
@@ -58,8 +71,6 @@ if (nrow(fus) > 0) {
 
 # Drop every fusion involving a gene found in more than one sample
 if (nrow(fus) > 0) {
-  # gene1/gene2 can hold several genes, e.g. 'GENEA(1234),GENEB(567)'; everything after a '(' is dropped
-  split_genes <- function(x) unique(trimws(sub("\\(.*$", "", unlist(strsplit(x, ",")))))
   genes_per_row <- lapply(seq_len(nrow(fus)), function(i) split_genes(c(fus$gene1[i], fus$gene2[i])))
   genes_samples <- unique(data.frame(gene = unlist(genes_per_row),
                                      sample = rep(fus$sample, lengths(genes_per_row))))
