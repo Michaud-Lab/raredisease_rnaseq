@@ -611,10 +611,20 @@ server = function(input, output, session) {
 
   ### IGV: selector of what to show: the candidate gene (default) or a breakpoint of one of the proband's Arriba fusions.
   ###   Breakpoint BAMs: <datadir>/arriba/breakpoint_bams/<sample>_<gene1>_<gene2>_bp1.bam / _bp2.bam (see arriba_merge.slurm)
+  ###   Gene BAMs:       <datadir>/bams_subset/gene<gene>_chr<chr>_<start-5000>_<stop+5000>/<proband>_sorted_chrN.bam
+  ### The BAMs (+ their .bai) are not read into R: they are served to igv.js through resource paths, one per dataset (like
+  ### the fusion PDFs), and igv.js fetches only the region it displays.
   breakpoint_bam = function(d, i, n) {
     tag = gsub("[^A-Za-z0-9._-]", "_", paste(d$sample[i], d$gene1[i], d$gene2[i], sep = "_"))
     file.path(active_ds()$datadir, "arriba", "breakpoint_bams", paste0(tag, "_bp", n, ".bam"))
   }
+  igv_gene_prefix = reactive({
+    ds = active_ds()
+    prefix = paste0("igvgenebams_", basename(ds$datadir))
+    gene_bams_dir = file.path(ds$datadir, "bams_subset")
+    if (dir.exists(gene_bams_dir)) addResourcePath(prefix, gene_bams_dir)
+    prefix
+  })
 
   output$igv_view_ui = renderUI({
     candidates = active_ds()$candidates
@@ -638,8 +648,10 @@ server = function(input, output, session) {
     ds = active_ds()
     candidates = ds$candidates
     if (input$igv_view == "gene") {
-      gene_dir = paste0(ds$datadir,'/bams_subset/gene',candidates$geneID[rd$i()],'_chr',candidates$chromosome[rd$i()],'_',candidates$start[rd$i()]-5000,'_',candidates$stop[rd$i()]+5000,'/')
-      bamFile = paste0(gene_dir,candidates$proband[rd$i()],"_sorted_chrN.bam")
+      gene_subdir = paste0('gene',candidates$geneID[rd$i()],'_chr',candidates$chromosome[rd$i()],'_',candidates$start[rd$i()]-5000,'_',candidates$stop[rd$i()]+5000)
+      bam_name = paste0(candidates$proband[rd$i()],"_sorted_chrN.bam")
+      bamFile = file.path(ds$datadir, "bams_subset", gene_subdir, bam_name)
+      bamURL = paste0(igv_gene_prefix(), "/", URLencode(gene_subdir), "/", URLencode(bam_name))
       region = paste0("chr",candidates$chromosome[rd$i()],":",candidates$start[rd$i()],"-",candidates$stop[rd$i()])
       trackName = input$proband
       msg = paste0(candidates$proband[rd$i()], " ~ ", candidates$geneID[rd$i()])
@@ -649,21 +661,18 @@ server = function(input, output, session) {
       idx = as.integer(strsplit(input$igv_view, "_")[[1]])
       req(idx[1] <= nrow(d))
       bamFile = breakpoint_bam(d, idx[1], idx[2])
+      bamURL = paste0(fusion_prefix(), "/breakpoint_bams/", URLencode(basename(bamFile)))   # fusion_prefix() serves <datadir>/arriba
       bp = strsplit(d[[paste0("breakpoint", idx[2])]][idx[1]], ":")[[1]]
       region = paste0("chr", bp[1], ":", max(1, as.integer(bp[2]) - 500), "-", as.integer(bp[2]) + 500)
       trackName = paste0(d$gene1[idx[1]], "::", d$gene2[idx[1]], " bp", idx[2])
       msg = paste0(d$sample[idx[1]], " ~ ", trackName)
     }
-    if (!file.exists(bamFile)) {
-      showNotification(paste0("No BAM file found for ", msg), type = "warning")
+    if (!file.exists(bamFile) || !file.exists(paste0(bamFile, ".bai"))) {
+      showNotification(paste0("No indexed BAM file found for ", msg), type = "warning")
       return()
     }
     if (length(igv_loaded()) > 0) removeTracksByName(session, id = "igvShiny", trackNames = igv_loaded())
     showGenomicRegion(session, id="igvShiny", region)
-    bamAlign = readGAlignments(bamFile, param = Rsamtools::ScanBamParam(what="seq"))
-    # breakpoint BAMs (STAR/Arriba) use contig names without the 'chr' prefix; IGV's hg38 needs it
-    lv = seqlevels(bamAlign)
-    seqlevels(bamAlign) = ifelse(grepl("^chr", lv), lv, ifelse(lv == "MT", "chrM", paste0("chr", lv)))
     # igvShiny builds the BAM track config without 'showSoftClips' (igv.js then hides soft clips). Wrap the browser's
     # loadTrack (once per browser) so every alignment track is created with showSoftClips: true.
     runjs("var b = document.getElementById('igvShiny').igvBrowser;
@@ -672,7 +681,8 @@ server = function(input, output, session) {
              b.loadTrack = function(cfg) { if (cfg && cfg.type === 'alignment') cfg.showSoftClips = true; return orig(cfg); };
              b.softClipsPatched = true;
            }")
-    loadBamTrackFromLocalData(session, id="igvShiny", trackName=trackName, data=bamAlign)
+    # (breakpoint BAMs use contigs without the 'chr' prefix, e.g. '16': igv.js maps them to hg38's 'chr16' itself)
+    loadBamTrackFromURL(session, id="igvShiny", trackName=trackName, bamURL=bamURL, indexURL=paste0(bamURL, ".bai"))
     igv_loaded(trackName)
   })
 
