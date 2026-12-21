@@ -26,7 +26,7 @@ protein_domains=${10}
 mkdir -p "$outdir"
 
 # STAR + Arriba + samtools for one sample; returns non-zero as soon as a step fails (no `set -e`: it is ignored in a
-# function called from an `if`, so every step is checked explicitly)
+# function called from an `if`, so every step is checked explicitly). Returns 0 = done, 1 = failed, 2 = skipped.
 run_sample() {
   local sample=$1 fq1=$2 fq2=$3
   local sdir=$outdir/output_arriba_$sample
@@ -34,8 +34,7 @@ run_sample() {
 
   # STAR, Arriba and samtools only run if the sorted BAM is missing
   if [ -f "$sdir/Aligned.sortedByCoord.out.bam" ]; then
-    echo "$sdir/Aligned.sortedByCoord.out.bam exists; skipping STAR and samtools."
-    return 0
+    return 2
   fi
 
   # STAR with Arriba's recommended chimeric settings; the BAM is streamed into Arriba.
@@ -87,16 +86,12 @@ run_sample() {
 failed=0
 while IFS=, read -r -u 3 sample fq1 fq2 _; do
   [ -n "$sample" ] || continue
-  if run_sample "$sample" "$fq1" "$fq2"; then
-    echo "Done STAR/Arriba for $sample"
-  else
-    echo "STAR/Arriba failed for $sample" >&2
-    failed=$((failed + 1))
-  fi
+  run_sample "$sample" "$fq1" "$fq2"
+  case $? in
+    0) echo "Done $sample" ;;
+    2) echo "Skipping $sample" ;;
+    *) echo "failed $sample" >&2; failed=$((failed + 1)) ;;
+  esac
 done 3< <(tail -n +2 "$samples_csv")
 
-if [ "$failed" -gt 0 ]; then
-  echo "$failed sample(s) failed" >&2
-  exit 1
-fi
-echo "Done arriba.sh"
+[ "$failed" -eq 0 ] || exit 1
