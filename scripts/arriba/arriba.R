@@ -100,7 +100,7 @@ plot_fusion <- function(row) {
   genes <- gsub("[^A-Za-z0-9._-]+", "-", c(row$gene1, row$gene2))
   pdf_out <- file.path(pdfdir, sprintf("fusions_%s_%0*d_%s_%s.pdf", row$sample, row$width, row$k, genes[1], genes[2]))
   if (file.exists(pdf_out)) {
-    
+    Sys.setFileTime(pdf_out, Sys.time())   # touch
         message("Sample ~~~ ", pdf_out,' already exists ~~~ Time is: ',Sys.time())
     return(TRUE)
   }
