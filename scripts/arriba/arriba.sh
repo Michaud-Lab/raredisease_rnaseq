@@ -82,15 +82,18 @@ run_sample() {
   rm "$sdir/Aligned.out.bam"
 }
 
+# Timestamp such as 2026-12-09 07:34
+now() { date '+%Y-%m-%d %H:%M'; }
+
 # Samples CSV: header, then sample,fastq_1,fastq_2,... (read on fd 3 so STAR/Arriba cannot consume it from stdin)
 failed=0
 while IFS=, read -r -u 3 sample fq1 fq2 _; do
   [ -n "$sample" ] || continue
   run_sample "$sample" "$fq1" "$fq2"
   case $? in
-    0) echo "Done $sample" ;;
-    2) echo "Skipping $sample" ;;
-    *) echo "failed $sample" >&2; failed=$((failed + 1)) ;;
+    0) echo "Done sample $sample ~~~ Time is: $(now)" ;;
+    2) echo "Sample ~~~ $sample already exists ~~~ Time is: $(now)" ;;
+    *) echo "Sample $sample failed ~~~ Time is: $(now)" >&2; failed=$((failed + 1)) ;;
   esac
 done 3< <(tail -n +2 "$samples_csv")
 
